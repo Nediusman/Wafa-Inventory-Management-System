@@ -5,9 +5,17 @@
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
         <h3 class="mb-0 fw-bold">@L["Dashboard"]</h3>
-        <div class="text-muted small">Real-time business performance, Equb insights &amp; domain event alerts</div>
+        <div class="text-muted small">
+            Real-time business performance, Equb insights &amp; domain event alerts
+            <span id="livePulse" class="badge bg-success-subtle text-success border border-success-subtle ms-2">
+                <i class="bi bi-broadcast"></i> Live (10s)
+            </span>
+        </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 align-items-center">
+        <button id="btnRefreshDash" type="button" class="btn btn-outline-secondary btn-touch" onclick="refreshDashboard(true)">
+            <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
         <a asp-controller="Sales" asp-action="Index" class="btn btn-success btn-touch"><i class="bi bi-cart-plus me-1"></i> New Sale (POS)</a>
         <a asp-controller="Pricing" asp-action="Index" class="btn btn-outline-success btn-touch"><i class="bi bi-calculator me-1"></i> Price Calculator</a>
     </div>
@@ -19,8 +27,8 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small fw-semibold">@L["TodayRevenue"]</div>
-                    <div class="fs-4 fw-bold mt-1">@Model.TodayRevenue.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
-                    <div class="small text-muted mt-1">@Model.TodaySalesCount sale(s) today</div>
+                    <div class="fs-4 fw-bold mt-1"><span id="kpiTodayRev">@Model.TodayRevenue.ToString("N2")</span> <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-muted mt-1"><span id="kpiSalesCount">@Model.TodaySalesCount</span> sale(s) today</div>
                 </div>
                 <span class="kpi-icon bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></span>
             </div>
@@ -31,8 +39,8 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small fw-semibold">@L["EstimatedProfit"]</div>
-                    <div class="fs-4 fw-bold text-success mt-1">@Model.TodayEstimatedProfit.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
-                    <div class="small text-muted mt-1">Month: @Model.MonthlyEstimatedProfit.ToString("N2") ETB</div>
+                    <div class="fs-4 fw-bold text-success mt-1"><span id="kpiTodayProf">@Model.TodayEstimatedProfit.ToString("N2")</span> <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-muted mt-1">Month: <span id="kpiMonthProf">@Model.MonthlyEstimatedProfit.ToString("N2")</span> ETB</div>
                 </div>
                 <span class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-graph-up"></i></span>
             </div>
@@ -43,7 +51,7 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small fw-semibold">@L["DailyEqub"] (@Model.EqubSavingPercent%)</div>
-                    <div class="fs-4 fw-bold text-primary mt-1">@Model.RecommendedDailyEqubSaving.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="fs-4 fw-bold text-primary mt-1"><span id="kpiEqub">@Model.RecommendedDailyEqubSaving.ToString("N2")</span> <span class="fs-6 fw-normal">ETB</span></div>
                     <div class="small text-muted mt-1">Recommended daily saving</div>
                 </div>
                 <span class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-piggy-bank"></i></span>
@@ -55,8 +63,8 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="text-muted small fw-semibold">@L["InventoryValue"]</div>
-                    <div class="fs-4 fw-bold mt-1">@Model.TotalInventoryValue.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
-                    <div class="small text-danger mt-1">Credit owed: @Model.TotalCustomerCredit.ToString("N2") ETB</div>
+                    <div class="fs-4 fw-bold mt-1"><span id="kpiInvVal">@Model.TotalInventoryValue.ToString("N2")</span> <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-danger mt-1">Credit owed: <span id="kpiCredit">@Model.TotalCustomerCredit.ToString("N2")</span> ETB</div>
                 </div>
                 <span class="kpi-icon bg-info-subtle text-info"><i class="bi bi-boxes"></i></span>
             </div>
@@ -80,17 +88,11 @@
         <div class="card h-100">
             <div class="card-header bg-transparent fw-bold"><i class="bi bi-trophy me-1 text-warning"></i> Top Products (30d)</div>
             <div class="card-body">
-                @if (!Model.TopSellingProducts.Any())
-                {
-                    <div class="text-center text-muted py-5">
-                        <i class="bi bi-cart3 fs-2 d-block mb-2"></i>
-                        Complete a sale in POS to see top-selling product charts.
-                    </div>
-                }
-                else
-                {
-                    <canvas id="topProductsChart" height="210"></canvas>
-                }
+                <canvas id="topProductsChart" height="210" style="@(Model.TopSellingProducts.Any() ? "" : "display:none;")"></canvas>
+                <div id="topProductsEmpty" class="text-center text-muted py-5" style="@(Model.TopSellingProducts.Any() ? "display:none;" : "")">
+                    <i class="bi bi-cart3 fs-2 d-block mb-2"></i>
+                    Complete a sale in POS to see top-selling product charts.
+                </div>
             </div>
         </div>
     </div>
@@ -100,52 +102,48 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header bg-warning-subtle text-warning-emphasis fw-bold">
-                <i class="bi bi-exclamation-triangle me-1"></i> Low Stock &amp; Out-of-Stock Alerts (@Model.LowStockAlerts.Count)
+                <i class="bi bi-exclamation-triangle me-1"></i> Low Stock &amp; Out-of-Stock Alerts (<span id="lowStockCount">@Model.LowStockAlerts.Count</span>)
             </div>
             <div class="card-body p-0">
-                @if (!Model.LowStockAlerts.Any())
-                {
-                    <p class="p-3 mb-0 text-muted">All products are sufficiently stocked.</p>
-                }
-                else
-                {
-                    <table class="table table-sm table-hover mb-0 align-middle">
-                        <thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
-                        <tbody>
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
+                    <tbody id="lowStockBody">
+                        @if (!Model.LowStockAlerts.Any())
+                        {
+                            <tr><td colspan="4" class="p-3 text-muted">All products are sufficiently stocked.</td></tr>
+                        }
+                        else
+                        {
                             @foreach (var a in Model.LowStockAlerts)
                             {
                                 <tr>
                                     <td class="fw-semibold">@a.ProductName</td>
                                     <td>@a.CurrentStock.ToString("0.##")</td>
                                     <td>@a.MinimumStockLevel.ToString("0.##")</td>
-                                    <td>
-                                        <span class="badge @(a.IsOutOfStock ? "bg-danger" : "bg-warning text-dark")">
-                                            @(a.IsOutOfStock ? "Out of Stock" : "Low Stock")
-                                        </span>
-                                    </td>
+                                    <td><span class="badge @(a.IsOutOfStock ? "bg-danger" : "bg-warning text-dark")">@(a.IsOutOfStock ? "Out of Stock" : "Low Stock")</span></td>
                                 </tr>
                             }
-                        </tbody>
-                    </table>
-                }
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header bg-danger-subtle text-danger-emphasis fw-bold">
-                <i class="bi bi-clock-history me-1"></i> Overdue Customer Credits (@Model.OverdueCredits.Count)
+                <i class="bi bi-clock-history me-1"></i> Overdue Customer Credits (<span id="overdueCount">@Model.OverdueCredits.Count</span>)
             </div>
             <div class="card-body p-0">
-                @if (!Model.OverdueCredits.Any())
-                {
-                    <p class="p-3 mb-0 text-muted">No overdue customer balances.</p>
-                }
-                else
-                {
-                    <table class="table table-sm table-hover mb-0 align-middle">
-                        <thead><tr><th>Customer</th><th>Phone</th><th>Balance</th><th>Overdue</th></tr></thead>
-                        <tbody>
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th>Customer</th><th>Phone</th><th>Balance</th><th>Overdue</th></tr></thead>
+                    <tbody id="overdueBody">
+                        @if (!Model.OverdueCredits.Any())
+                        {
+                            <tr><td colspan="4" class="p-3 text-muted">No overdue customer balances.</td></tr>
+                        }
+                        else
+                        {
                             @foreach (var c in Model.OverdueCredits)
                             {
                                 <tr>
@@ -155,9 +153,9 @@
                                     <td><span class="badge bg-danger">@c.DaysOverdue d</span></td>
                                 </tr>
                             }
-                        </tbody>
-                    </table>
-                }
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -166,53 +164,95 @@
 <div class="card">
     <div class="card-header bg-transparent fw-bold"><i class="bi bi-lightning-charge me-1 text-primary"></i> Live Domain Event Stream</div>
     <div class="card-body" style="max-height: 220px; overflow-y: auto;">
-        @if (!Model.RecentEvents.Any())
-        {
-            <p class="mb-0 text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</p>
-        }
-        else
-        {
-            <ul class="list-unstyled small mb-0 font-monospace">
+        <ul id="eventStreamList" class="list-unstyled small mb-0 font-monospace">
+            @if (!Model.RecentEvents.Any())
+            {
+                <li class="text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</li>
+            }
+            else
+            {
                 @foreach (var evt in Model.RecentEvents)
                 {
                     <li class="border-bottom py-1"><i class="bi bi-dot text-success"></i> @evt</li>
                 }
-            </ul>
-        }
+            }
+        </ul>
     </div>
 </div>
 
 @section Scripts {
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
-const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.DateLabel)));
-const trendRev = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Revenue)));
-const trendProf = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Profit)));
+const fmtNum = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-new Chart(document.getElementById('trendChart'), {
+const trendChart = new Chart(document.getElementById('trendChart'), {
     type: 'bar',
     data: {
-        labels: trendLabels,
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.DateLabel))),
         datasets: [
-            { label: 'Revenue (ETB)', data: trendRev, backgroundColor: 'rgba(27, 107, 79, 0.78)', borderRadius: 6 },
-            { label: 'Est. Profit (ETB)', data: trendProf, backgroundColor: 'rgba(212, 163, 115, 0.9)', borderRadius: 6 }
+            { label: 'Revenue (ETB)', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Revenue))), backgroundColor: 'rgba(27, 107, 79, 0.78)', borderRadius: 6 },
+            { label: 'Est. Profit (ETB)', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Profit))), backgroundColor: 'rgba(212, 163, 115, 0.9)', borderRadius: 6 }
         ]
     },
     options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
 });
 
-const topCanvas = document.getElementById('topProductsChart');
-if (topCanvas) {
-    const topLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.ProductName)));
-    const topQty = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.QuantitySold)));
-    new Chart(topCanvas, {
-        type: 'doughnut',
-        data: {
-            labels: topLabels,
-            datasets: [{ data: topQty, backgroundColor: ['#1b6b4f', '#2d6a4f', '#52b788', '#d4a373', '#0f3d2e'] }]
-        },
-        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-    });
+const topChart = new Chart(document.getElementById('topProductsChart'), {
+    type: 'doughnut',
+    data: {
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.ProductName))),
+        datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.QuantitySold))), backgroundColor: ['#1b6b4f', '#2d6a4f', '#52b788', '#d4a373', '#0f3d2e'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+async function refreshDashboard(manual = false) {
+    try {
+        const resp = await fetch('/Home/InsightsJson');
+        if (!resp.ok) return;
+        const d = await resp.json();
+
+        document.getElementById('kpiTodayRev').textContent = fmtNum(d.todayRevenue);
+        document.getElementById('kpiSalesCount').textContent = d.todaySalesCount;
+        document.getElementById('kpiTodayProf').textContent = fmtNum(d.todayEstimatedProfit);
+        document.getElementById('kpiMonthProf').textContent = fmtNum(d.monthlyEstimatedProfit);
+        document.getElementById('kpiEqub').textContent = fmtNum(d.recommendedDailyEqubSaving);
+        document.getElementById('kpiInvVal').textContent = fmtNum(d.totalInventoryValue);
+        document.getElementById('kpiCredit').textContent = fmtNum(d.totalCustomerCredit);
+
+        trendChart.data.labels = d.last7DaysTrend.map(x => x.dateLabel);
+        trendChart.data.datasets[0].data = d.last7DaysTrend.map(x => x.revenue);
+        trendChart.data.datasets[1].data = d.last7DaysTrend.map(x => x.profit);
+        trendChart.update('none');
+
+        const topCanvas = document.getElementById('topProductsChart');
+        const topEmpty = document.getElementById('topProductsEmpty');
+        if (d.topSellingProducts && d.topSellingProducts.length > 0) {
+            topCanvas.style.display = '';
+            topEmpty.style.display = 'none';
+            topChart.data.labels = d.topSellingProducts.map(x => x.productName);
+            topChart.data.datasets[0].data = d.topSellingProducts.map(x => x.quantitySold);
+            topChart.update('none');
+        }
+
+        document.getElementById('lowStockCount').textContent = d.lowStockAlerts.length;
+        document.getElementById('lowStockBody').innerHTML = d.lowStockAlerts.length === 0
+            ? '<tr><td colspan="4" class="p-3 text-muted">All products are sufficiently stocked.</td></tr>'
+            : d.lowStockAlerts.map(a => `<tr><td class="fw-semibold">${a.productName}</td><td>${a.currentStock}</td><td>${a.minimumStockLevel}</td><td><span class="badge ${a.isOutOfStock ? 'bg-danger' : 'bg-warning text-dark'}">${a.isOutOfStock ? 'Out of Stock' : 'Low Stock'}</span></td></tr>`).join('');
+
+        document.getElementById('overdueCount').textContent = d.overdueCredits.length;
+        document.getElementById('overdueBody').innerHTML = d.overdueCredits.length === 0
+            ? '<tr><td colspan="4" class="p-3 text-muted">No overdue customer balances.</td></tr>'
+            : d.overdueCredits.map(c => `<tr><td><a href="/Customers/Details/${c.customerId}" class="fw-semibold text-decoration-none">${c.customerName}</a></td><td>${c.phone ?? ''}</td><td class="fw-bold text-danger">${fmtNum(c.currentBalance)} ETB</td><td><span class="badge bg-danger">${c.daysOverdue} d</span></td></tr>`).join('');
+
+        document.getElementById('eventStreamList').innerHTML = d.recentEvents.length === 0
+            ? '<li class="text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</li>'
+            : d.recentEvents.map(e => `<li class="border-bottom py-1"><i class="bi bi-dot text-success"></i> ${e}</li>`).join('');
+
+        if (manual && window.showToast) window.showToast('Dashboard refreshed', 'success');
+    } catch {}
 }
+
+setInterval(() => refreshDashboard(false), 10000);
 </script>
 }

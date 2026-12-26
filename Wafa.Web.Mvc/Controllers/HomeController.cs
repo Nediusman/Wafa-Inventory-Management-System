@@ -20,6 +20,13 @@ public class HomeController : Controller
         return View(insights);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> InsightsJson()
+    {
+        var insights = await _reportService.GetDashboardInsightsAsync();
+        return Json(insights);
+    }
+
     [AllowAnonymous]
     public IActionResult Error() => View();
 }

@@ -89,6 +89,22 @@ public class CustomersController : Controller
         return RedirectToAction(nameof(Details), new { id = customerId });
     }
 
+    public record QuickPaymentInput(int CustomerId, decimal Amount, string? Notes);
+
+    [HttpPost]
+    public async Task<IActionResult> RecordPaymentJson([FromBody] QuickPaymentInput input)
+    {
+        try
+        {
+            var tx = await _creditService.RecordPaymentAsync(input.CustomerId, input.Amount, input.Notes);
+            return Json(new { success = true, customerId = input.CustomerId, balanceAfter = tx.BalanceAfter });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckOverdue()

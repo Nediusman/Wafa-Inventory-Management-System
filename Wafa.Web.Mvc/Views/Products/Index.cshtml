@@ -1,12 +1,17 @@
 @model List<Product>
 @{
     ViewData["Title"] = L["Products"];
+    bool canEdit = User.IsInRole("Owner") || User.IsInRole("Manager");
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h3 class="mb-0 fw-bold">@L["Products"]</h3>
-    <div class="d-flex gap-2">
-        <input id="liveSearch" type="search" value="@ViewBag.Query" class="form-control" placeholder="Live search name or SKU..." style="min-width: 240px;" />
-        @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <input id="liveSearch" type="search" value="@ViewBag.Query" class="form-control" placeholder="Live search name or SKU..." style="min-width: 220px; width:auto;" />
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="lowStockOnly">
+            <label class="form-check-label small" for="lowStockOnly">Low Stock Only</label>
+        </div>
+        @if (canEdit)
         {
             <a asp-action="Create" class="btn btn-success btn-touch text-nowrap">+ Add Product</a>
         }
@@ -30,21 +35,25 @@
             <tbody id="productsBody">
                 @foreach (var p in Model)
                 {
-                    <tr>
+                    <tr data-low="@(p.CurrentStock <= p.MinimumStockLevel ? "1" : "0")" id="prodRow-@p.Id">
                         <td class="fw-semibold">@p.Name</td>
                         <td>@p.Sku</td>
                         <td>@(p.Category?.Name ?? "-")</td>
                         <td>@p.CostPerUnit.ToString("N2") ETB</td>
                         <td class="fw-bold text-success">@p.SellingPrice.ToString("N2") ETB</td>
                         <td>
-                            <span class="badge @(p.CurrentStock <= 0 ? "bg-danger" : p.CurrentStock <= p.MinimumStockLevel ? "bg-warning text-dark" : "bg-success")">
+                            <span id="stockBadge-@p.Id" class="badge @(p.CurrentStock <= 0 ? "bg-danger" : p.CurrentStock <= p.MinimumStockLevel ? "bg-warning text-dark" : "bg-success")">
                                 @p.CurrentStock.ToString("0.##") @p.BuyingUnit
                             </span>
                         </td>
                         <td class="text-nowrap">
+                            @if (canEdit)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(@p.Id, '@p.Name.Replace("'", "\\'")', '@p.BuyingUnit')">+/- Stock</button>
+                            }
                             <a asp-action="PriceLabel" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Label</a>
                             <a asp-action="Movements" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info">History</a>
-                            @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+                            @if (canEdit)
                             {
                                 <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
                                 <a asp-controller="Pricing" asp-action="Index" asp-route-productId="@p.Id" class="btn btn-sm btn-outline-success">Restock/Price</a>
@@ -57,35 +66,100 @@
     </div>
 </div>
 
+<div class="modal fade" id="quickStockModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold" id="qsTitle">Adjust Stock</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="qsProductId" />
+                <input type="hidden" id="qsUnit" />
+                <div class="mb-2">
+                    <label class="form-label small">Quantity Change (+ add / - remove)</label>
+                    <input id="qsDelta" type="number" step="1" value="1" class="form-control" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Notes</label>
+                    <input id="qsNotes" class="form-control form-control-sm" placeholder="e.g. Damaged, Restock" />
+                </div>
+                <div id="qsError" class="alert alert-danger py-1 small d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success btn-sm w-100" onclick="submitQuickStock()">Apply Stock Change</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
+const canEdit = @(canEdit ? "true" : "false");
 const searchInput = document.getElementById('liveSearch');
+const lowToggle = document.getElementById('lowStockOnly');
 let timer;
-searchInput.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-        const q = encodeURIComponent(searchInput.value);
-        const resp = await fetch(`/Products/Search?q=${q}`);
-        if (!resp.ok) return;
-        const items = await resp.json();
-        const tbody = document.getElementById('productsBody');
-        tbody.innerHTML = items.map(p => {
-            const badge = p.currentStock <= 0 ? 'bg-danger' : (p.isLowStock ? 'bg-warning text-dark' : 'bg-success');
-            return `<tr>
-                <td class="fw-semibold">${p.name}</td>
-                <td>${p.sku ?? ''}</td>
-                <td>${p.category}</td>
-                <td>${Number(p.costPerUnit).toFixed(2)} ETB</td>
-                <td class="fw-bold text-success">${Number(p.sellingPrice).toFixed(2)} ETB</td>
-                <td><span class="badge ${badge}">${p.currentStock} ${p.buyingUnit}</span></td>
-                <td class="text-nowrap">
-                    <a href="/Products/PriceLabel/${p.id}" class="btn btn-sm btn-outline-secondary">Label</a>
-                    <a href="/Products/Edit/${p.id}" class="btn btn-sm btn-outline-primary">Edit</a>
-                    <a href="/Pricing?productId=${p.id}" class="btn btn-sm btn-outline-success">Restock/Price</a>
-                </td>
-            </tr>`;
-        }).join('');
-    }, 180);
-});
+
+async function fetchProducts() {
+    const q = encodeURIComponent(searchInput.value);
+    const resp = await fetch(`/Products/Search?q=${q}`);
+    if (!resp.ok) return;
+    let items = await resp.json();
+    if (lowToggle.checked) items = items.filter(p => p.isLowStock);
+    const tbody = document.getElementById('productsBody');
+    tbody.innerHTML = items.map(p => {
+        const badge = p.currentStock <= 0 ? 'bg-danger' : (p.isLowStock ? 'bg-warning text-dark' : 'bg-success');
+        const safeName = p.name.replace(/'/g, "\\'");
+        return `<tr id="prodRow-${p.id}">
+            <td class="fw-semibold">${p.name}</td>
+            <td>${p.sku ?? ''}</td>
+            <td>${p.category}</td>
+            <td>${Number(p.costPerUnit).toFixed(2)} ETB</td>
+            <td class="fw-bold text-success">${Number(p.sellingPrice).toFixed(2)} ETB</td>
+            <td><span id="stockBadge-${p.id}" class="badge ${badge}">${p.currentStock} ${p.buyingUnit}</span></td>
+            <td class="text-nowrap">
+                ${canEdit ? `<button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(${p.id}, '${safeName}', '${p.buyingUnit}')">+/- Stock</button>` : ''}
+                <a href="/Products/PriceLabel/${p.id}" class="btn btn-sm btn-outline-secondary">Label</a>
+                <a href="/Products/Movements/${p.id}" class="btn btn-sm btn-outline-info">History</a>
+                ${canEdit ? `<a href="/Products/Edit/${p.id}" class="btn btn-sm btn-outline-primary">Edit</a>
+                <a href="/Pricing?productId=${p.id}" class="btn btn-sm btn-outline-success">Restock/Price</a>` : ''}
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+searchInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(fetchProducts, 180); });
+lowToggle.addEventListener('change', fetchProducts);
+
+function openQuickStock(id, name, unit) {
+    document.getElementById('qsProductId').value = id;
+    document.getElementById('qsUnit').value = unit;
+    document.getElementById('qsTitle').textContent = `Adjust: ${name}`;
+    document.getElementById('qsError').classList.add('d-none');
+    new bootstrap.Modal(document.getElementById('quickStockModal')).show();
+}
+
+async function submitQuickStock() {
+    const id = parseInt(document.getElementById('qsProductId').value);
+    const delta = parseFloat(document.getElementById('qsDelta').value) || 0;
+    const notes = document.getElementById('qsNotes').value;
+    const unit = document.getElementById('qsUnit').value;
+    const errBox = document.getElementById('qsError');
+    const resp = await fetch('/Products/AdjustStockJson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: id, delta, notes })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+        errBox.textContent = data.message || 'Failed';
+        errBox.classList.remove('d-none');
+        return;
+    }
+    const badge = document.getElementById(`stockBadge-${id}`);
+    if (badge) {
+        badge.textContent = `${data.currentStock} ${unit}`;
+        badge.className = `badge ${data.currentStock <= 0 ? 'bg-danger' : (data.isLowStock ? 'bg-warning text-dark' : 'bg-success')}`;
+    }
+    bootstrap.Modal.getInstance(document.getElementById('quickStockModal')).hide();
+    if (window.showToast) window.showToast(`Stock updated to ${data.currentStock} ${unit}`, 'success');
+}
 </script>
 }

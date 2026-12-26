@@ -4,9 +4,14 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h3 class="mb-0 fw-bold">@L["CustomersCredit"]</h3>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <input id="custSearch" type="search" class="form-control" placeholder="Filter name or phone..." style="width:220px;" />
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="debtOnly">
+            <label class="form-check-label small" for="debtOnly">With Balance</label>
+        </div>
         <form asp-action="CheckOverdue" method="post">
-            <button type="submit" class="btn btn-outline-danger btn-touch">Check Overdue Credits</button>
+            <button type="submit" class="btn btn-outline-danger btn-touch">Check Overdue</button>
         </form>
         <a asp-action="Create" class="btn btn-success btn-touch">+ Register Customer</a>
     </div>
@@ -18,19 +23,91 @@
             <thead class="table-light">
                 <tr><th>Name</th><th>Phone</th><th>Address</th><th>Credit Limit</th><th>Current Balance</th><th></th></tr>
             </thead>
-            <tbody>
+            <tbody id="custBody">
                 @foreach (var c in Model)
                 {
-                    <tr>
+                    <tr class="cust-row" data-search="@($"{c.FullName} {c.Phone}".ToLowerInvariant())" data-bal="@c.CurrentBalance">
                         <td class="fw-semibold">@c.FullName</td>
                         <td>@c.Phone</td>
                         <td>@c.Address</td>
                         <td>@c.CreditLimit.ToString("N2") ETB</td>
-                        <td class="fw-bold @(c.CurrentBalance > 0 ? "text-danger" : "text-success")">@c.CurrentBalance.ToString("N2") ETB</td>
-                        <td><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Ledger / Pay</a></td>
+                        <td id="custBal-@c.Id" class="fw-bold @(c.CurrentBalance > 0 ? "text-danger" : "text-success")">@c.CurrentBalance.ToString("N2") ETB</td>
+                        <td class="text-nowrap">
+                            @if (c.CurrentBalance > 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-success" onclick="openQuickPay(@c.Id, '@c.FullName.Replace("'", "\\'")', @c.CurrentBalance)">Quick Pay</button>
+                            }
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Ledger</a>
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
+
+<div class="modal fade" id="quickPayModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold" id="qpTitle">Record Payment</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="qpCustomerId" />
+                <div class="mb-2"><label class="form-label small">Amount (ETB)</label><input id="qpAmount" type="number" step="0.01" min="1" class="form-control" /></div>
+                <div class="mb-2"><label class="form-label small">Notes</label><input id="qpNotes" class="form-control form-control-sm" placeholder="Cash payment" /></div>
+                <div id="qpError" class="alert alert-danger py-1 small d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success btn-sm w-100" onclick="submitQuickPay()">Save Payment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const filterCust = () => {
+    const q = document.getElementById('custSearch').value.trim().toLowerCase();
+    const debtOnly = document.getElementById('debtOnly').checked;
+    document.querySelectorAll('.cust-row').forEach(r => {
+        const matchText = !q || r.dataset.search.includes(q);
+        const matchDebt = !debtOnly || parseFloat(r.dataset.bal) > 0;
+        r.style.display = (matchText && matchDebt) ? '' : 'none';
+    });
+};
+document.getElementById('custSearch').addEventListener('input', filterCust);
+document.getElementById('debtOnly').addEventListener('change', filterCust);
+
+function openQuickPay(id, name, balance) {
+    document.getElementById('qpCustomerId').value = id;
+    document.getElementById('qpTitle').textContent = `Pay: ${name}`;
+    document.getElementById('qpAmount').value = balance;
+    document.getElementById('qpError').classList.add('d-none');
+    new bootstrap.Modal(document.getElementById('quickPayModal')).show();
+}
+
+async function submitQuickPay() {
+    const id = parseInt(document.getElementById('qpCustomerId').value);
+    const amount = parseFloat(document.getElementById('qpAmount').value) || 0;
+    const notes = document.getElementById('qpNotes').value;
+    const errBox = document.getElementById('qpError');
+    const resp = await fetch('/Customers/RecordPaymentJson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId: id, amount, notes })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+        errBox.textContent = data.message || 'Failed';
+        errBox.classList.remove('d-none');
+        return;
+    }
+    const balEl = document.getElementById(`custBal-${id}`);
+    if (balEl) {
+        balEl.textContent = `${Number(data.balanceAfter).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`;
+        balEl.className = `fw-bold ${data.balanceAfter > 0 ? 'text-danger' : 'text-success'}`;
+    }
+    bootstrap.Modal.getInstance(document.getElementById('quickPayModal')).hide();
+    if (window.showToast) window.showToast(`Payment recorded. New balance: ${Number(data.balanceAfter).toFixed(2)} ETB`, 'success');
+}
+</script>
+}

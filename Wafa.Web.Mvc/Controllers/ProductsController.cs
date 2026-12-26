@@ -159,6 +159,35 @@ public class ProductsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    public record QuickStockAdjustInput(int ProductId, decimal Delta, string? Notes);
+
+    [HttpPost]
+    [Authorize(Roles = "Owner,Manager")]
+    public async Task<IActionResult> AdjustStockJson([FromBody] QuickStockAdjustInput input)
+    {
+        try
+        {
+            var product = await _inventoryService.AdjustStockAsync(
+                input.ProductId,
+                input.Delta,
+                StockMovementType.Adjustment,
+                "QUICK",
+                input.Notes ?? "Quick adjustment");
+            return Json(new
+            {
+                success = true,
+                product.Id,
+                product.CurrentStock,
+                product.MinimumStockLevel,
+                isLowStock = product.CurrentStock <= product.MinimumStockLevel
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Owner")]
