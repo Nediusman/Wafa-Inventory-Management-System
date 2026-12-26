@@ -72,6 +72,13 @@ public class DailyTrendPoint
     public decimal Profit { get; set; }
 }
 
+public class CategoryValuePoint
+{
+    public string CategoryName { get; set; } = string.Empty;
+    public decimal InventoryValue { get; set; }
+    public int ProductCount { get; set; }
+}
+
 public class DashboardInsightsDto
 {
     public decimal TodayRevenue { get; set; }
@@ -84,6 +91,7 @@ public class DashboardInsightsDto
     public decimal RecommendedDailyEqubSaving { get; set; }
     public decimal EqubSavingPercent { get; set; } = 15m;
     public List<DailyTrendPoint> Last7DaysTrend { get; set; } = new();
+    public List<CategoryValuePoint> CategoryBreakdown { get; set; } = new();
     public List<ProductSalesSummary> TopSellingProducts { get; set; } = new();
     public List<ProductSalesSummary> SlowMovingProducts { get; set; } = new();
     public List<LowStockAlert> LowStockAlerts { get; set; } = new();

@@ -44,10 +44,21 @@ public class ReportService : IReportService
             .ToListAsync();
 
         var products = await _db.Products
+            .Include(p => p.Category)
             .Where(p => p.IsActive)
             .ToListAsync();
 
         decimal inventoryValue = products.Sum(p => p.CurrentStock * p.CostPerUnit);
+        var categoryBreakdown = products
+            .GroupBy(p => p.Category?.Name ?? "Uncategorized")
+            .Select(g => new CategoryValuePoint
+            {
+                CategoryName = g.Key,
+                InventoryValue = Math.Round(g.Sum(p => p.CurrentStock * p.CostPerUnit), 2),
+                ProductCount = g.Count()
+            })
+            .OrderByDescending(c => c.InventoryValue)
+            .ToList();
         decimal totalCredit = (await _db.Customers.Select(c => c.CurrentBalance).ToListAsync()).Sum();
 
         var saleItemsLast30Days = await _db.SaleItems
@@ -162,6 +173,7 @@ public class ReportService : IReportService
             RecommendedDailyEqubSaving = recommendedEqub,
             EqubSavingPercent = equbPercent,
             Last7DaysTrend = trend,
+            CategoryBreakdown = categoryBreakdown,
             TopSellingProducts = topSelling,
             SlowMovingProducts = slowMoving,
             LowStockAlerts = lowStockAlerts,
