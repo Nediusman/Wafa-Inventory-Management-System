@@ -1,0 +1,156 @@
+@{
+    ViewData["Title"] = L["SalesPOS"];
+    var products = (List<Product>)ViewBag.Products;
+    var customers = (List<Customer>)ViewBag.Customers;
+    var recentSales = (List<Sale>)ViewBag.RecentSales;
+}
+<h3 class="fw-bold mb-3">@L["SalesPOS"]</h3>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm p-3 mb-3">
+            <h5 class="fw-bold mb-3">Add Item to Sale</h5>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label">Product</label>
+                    <select id="posProduct" class="form-select form-select-lg">
+                        @foreach (var p in products)
+                        {
+                            <option value="@p.Id" data-name="@p.Name" data-price="@p.SellingPrice" data-stock="@p.CurrentStock">
+                                @p.Name (@p.SellingPrice.ToString("N2") ETB | Stock: @p.CurrentStock.ToString("0.##"))
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Qty</label>
+                    <input id="posQty" type="number" value="1" min="0.1" step="0.1" class="form-control form-control-lg" />
+                </div>
+                <div class="col-md-3">
+                    <button id="btnAddItem" type="button" class="btn btn-primary btn-touch w-100">+ Add</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Cart</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th></th></tr></thead>
+                    <tbody id="cartBody"></tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span class="fs-5 fw-bold">Total: <span id="cartTotal" class="text-success">0.00</span> ETB</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm p-3 mb-3">
+            <h5 class="fw-bold mb-3">Payment &amp; Completion</h5>
+            <div class="mb-3">
+                <label class="form-label">Payment Type</label>
+                <select id="posPaymentType" class="form-select form-select-lg">
+                    <option value="1">Cash</option>
+                    <option value="2">Credit (Customer Debt)</option>
+                </select>
+            </div>
+            <div class="mb-3" id="customerGroup" style="display:none;">
+                <label class="form-label">Customer</label>
+                <select id="posCustomer" class="form-select">
+                    <option value="">-- Select Customer --</option>
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.Id">@c.FullName (Bal: @c.CurrentBalance.ToString("N2") / Lim: @c.CreditLimit.ToString("N2"))</option>
+                    }
+                </select>
+                <label class="form-label mt-2">Initial Amount Paid (ETB)</label>
+                <input id="posAmountPaid" type="number" value="0" min="0" step="0.01" class="form-control" />
+            </div>
+            <div id="posError" class="alert alert-danger d-none"></div>
+            <button id="btnCompleteSale" type="button" class="btn btn-success btn-touch w-100 fs-5">Complete Sale</button>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Recent Sales</div>
+            <div class="list-group list-group-flush">
+                @foreach (var s in recentSales)
+                {
+                    <a asp-action="Receipt" asp-route-id="@s.Id" class="list-group-item list-group-item-action d-flex justify-content-between">
+                        <span>@s.ReceiptNumber (@s.PaymentType)</span>
+                        <span class="fw-bold">@s.TotalAmount.ToString("N2") ETB</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const cart = [];
+const renderCart = () => {
+    const body = document.getElementById('cartBody');
+    let total = 0;
+    body.innerHTML = cart.map((item, idx) => {
+        const line = item.qty * item.price;
+        total += line;
+        return `<tr>
+            <td>${item.name}</td>
+            <td>${item.qty}</td>
+            <td>${item.price.toFixed(2)}</td>
+            <td class="fw-bold">${line.toFixed(2)}</td>
+            <td><button class="btn btn-sm btn-outline-danger" onclick="cart.splice(${idx},1);renderCart();">x</button></td>
+        </tr>`;
+    }).join('');
+    document.getElementById('cartTotal').textContent = total.toFixed(2);
+};
+
+document.getElementById('btnAddItem').addEventListener('click', () => {
+    const sel = document.getElementById('posProduct');
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return;
+    const qty = parseFloat(document.getElementById('posQty').value) || 1;
+    const productId = parseInt(opt.value);
+    const existing = cart.find(x => x.productId === productId);
+    if (existing) existing.qty += qty;
+    else cart.push({ productId, name: opt.dataset.name, price: parseFloat(opt.dataset.price), qty });
+    renderCart();
+});
+
+document.getElementById('posPaymentType').addEventListener('change', (e) => {
+    document.getElementById('customerGroup').style.display = e.target.value === '2' ? 'block' : 'none';
+});
+
+document.getElementById('btnCompleteSale').addEventListener('click', async () => {
+    const errBox = document.getElementById('posError');
+    errBox.classList.add('d-none');
+    if (cart.length === 0) {
+        errBox.textContent = 'Add at least one item to the cart.';
+        errBox.classList.remove('d-none');
+        return;
+    }
+    const paymentType = parseInt(document.getElementById('posPaymentType').value);
+    const custVal = document.getElementById('posCustomer').value;
+    const payload = {
+        paymentType,
+        customerId: custVal ? parseInt(custVal) : null,
+        amountPaid: parseFloat(document.getElementById('posAmountPaid').value) || 0,
+        items: cart.map(c => ({ productId: c.productId, quantity: c.qty }))
+    };
+    const resp = await fetch('/Sales/Complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+        errBox.textContent = data.message || 'Could not complete sale.';
+        errBox.classList.remove('d-none');
+        return;
+    }
+    window.location.href = `/Sales/Receipt/${data.saleId}`;
+});
+</script>
+}

@@ -1,0 +1,152 @@
+@model PriceCalculationRequest
+@{
+    ViewData["Title"] = L["PriceCalculator"];
+    var result = (PriceCalculationResult)ViewBag.Result;
+}
+<h3 class="fw-bold mb-3">@L["PriceCalculator"] (Event-Driven)</h3>
+<p class="text-muted">Adjust any cost, expense, VAT, or profit field. The <code>input</code> event triggers an instant AJAX calculation without reloading the page.</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form id="pricingForm" asp-action="ApplyToProduct" method="post" class="card shadow-sm p-3">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Buying Price (per unit)</label>
+                    <input asp-for="BuyingPrice" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Quantity</label>
+                    <input asp-for="Quantity" type="number" step="0.01" min="1" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Transportation</label>
+                    <input asp-for="TransportationCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Loading / Unloading</label>
+                    <input asp-for="LoadingUnloadingCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Packaging</label>
+                    <input asp-for="PackagingCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Customs / Import</label>
+                    <input asp-for="CustomsCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Storage</label>
+                    <input asp-for="StorageCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Labor</label>
+                    <input asp-for="LaborCost" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Other Expenses</label>
+                    <input asp-for="OtherExpenses" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">VAT (%)</label>
+                    <input asp-for="VatPercentage" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Target Profit (%)</label>
+                    <input asp-for="ProfitPercentage" type="number" step="0.01" class="form-control calc-input" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Manual Selling Price Override (Optional)</label>
+                    <input asp-for="ManualSellingPrice" type="number" step="0.01" class="form-control calc-input" placeholder="Leave blank for recommended" />
+                </div>
+            </div>
+
+            @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+            {
+                <hr />
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Apply Purchase &amp; Price to Product</label>
+                        <select name="productId" asp-items="ViewBag.Products" class="form-select"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="submit" class="btn btn-success btn-touch w-100">Save Purchase &amp; Update Stock</button>
+                    </div>
+                </div>
+            }
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-success">
+            <div class="card-header bg-success text-white fw-bold">Live Calculation Results</div>
+            <div class="card-body">
+                <dl class="row mb-0 fs-5">
+                    <dt class="col-7 text-muted small">Base Purchase Cost</dt>
+                    <dd class="col-5 text-end" id="resBaseCost">@result.BasePurchaseCost.ToString("N2") ETB</dd>
+
+                    <dt class="col-7 text-muted small">Additional Expenses</dt>
+                    <dd class="col-5 text-end" id="resAddExp">@result.TotalAdditionalExpenses.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Total Product Cost</dt>
+                    <dd class="col-5 text-end fw-bold" id="resTotalCost">@result.TotalProductCost.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Cost Per Unit</dt>
+                    <dd class="col-5 text-end fw-bold text-primary" id="resCostPerUnit">@result.CostPerUnit.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Recommended Selling Price</dt>
+                    <dd class="col-5 text-end fw-bold text-success" id="resRecPrice">@result.RecommendedSellingPrice.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Final Selling Price</dt>
+                    <dd class="col-5 text-end fw-bold" id="resFinalPrice">@result.FinalSellingPrice.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Expected Profit / Item</dt>
+                    <dd class="col-5 text-end text-success fw-bold" id="resProfitItem">@result.ExpectedProfitPerItem.ToString("N2") ETB</dd>
+
+                    <dt class="col-7">Total Expected Profit</dt>
+                    <dd class="col-5 text-end text-success fw-bold" id="resTotalProfit">@result.TotalExpectedProfit.ToString("N2") ETB</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.calc-input').forEach(el => {
+    el.addEventListener('input', async () => {
+        const num = name => parseFloat(document.querySelector(`[name="${name}"]`).value) || 0;
+        const manualVal = document.querySelector('[name="ManualSellingPrice"]').value;
+        const payload = {
+            buyingPrice: num('BuyingPrice'),
+            quantity: num('Quantity') || 1,
+            transportationCost: num('TransportationCost'),
+            loadingUnloadingCost: num('LoadingUnloadingCost'),
+            packagingCost: num('PackagingCost'),
+            customsCost: num('CustomsCost'),
+            storageCost: num('StorageCost'),
+            laborCost: num('LaborCost'),
+            otherExpenses: num('OtherExpenses'),
+            vatPercentage: num('VatPercentage'),
+            profitPercentage: num('ProfitPercentage'),
+            manualSellingPrice: manualVal ? parseFloat(manualVal) : null
+        };
+        const resp = await fetch('/Pricing/Calculate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!resp.ok) return;
+        const r = await resp.json();
+        const fmt = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB';
+        document.getElementById('resBaseCost').textContent = fmt(r.basePurchaseCost);
+        document.getElementById('resAddExp').textContent = fmt(r.totalAdditionalExpenses);
+        document.getElementById('resTotalCost').textContent = fmt(r.totalProductCost);
+        document.getElementById('resCostPerUnit').textContent = fmt(r.costPerUnit);
+        document.getElementById('resRecPrice').textContent = fmt(r.recommendedSellingPrice);
+        document.getElementById('resFinalPrice').textContent = fmt(r.finalSellingPrice);
+        document.getElementById('resProfitItem').textContent = fmt(r.expectedProfitPerItem);
+        document.getElementById('resTotalProfit').textContent = fmt(r.totalExpectedProfit);
+    });
+});
+</script>
+}

@@ -1,0 +1,36 @@
+@model List<Customer>
+@{
+    ViewData["Title"] = L["CustomersCredit"];
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0 fw-bold">@L["CustomersCredit"]</h3>
+    <div class="d-flex gap-2">
+        <form asp-action="CheckOverdue" method="post">
+            <button type="submit" class="btn btn-outline-danger btn-touch">Check Overdue Credits</button>
+        </form>
+        <a asp-action="Create" class="btn btn-success btn-touch">+ Register Customer</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Name</th><th>Phone</th><th>Address</th><th>Credit Limit</th><th>Current Balance</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.FullName</td>
+                        <td>@c.Phone</td>
+                        <td>@c.Address</td>
+                        <td>@c.CreditLimit.ToString("N2") ETB</td>
+                        <td class="fw-bold @(c.CurrentBalance > 0 ? "text-danger" : "text-success")">@c.CurrentBalance.ToString("N2") ETB</td>
+                        <td><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Ledger / Pay</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,159 @@
+@model DashboardInsightsDto
+@{
+    ViewData["Title"] = L["Dashboard"];
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0 fw-bold">@L["Dashboard"]</h3>
+    <div class="d-flex gap-2">
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-success btn-touch">+ New Sale (POS)</a>
+        <a asp-controller="Pricing" asp-action="Index" class="btn btn-outline-success btn-touch">Price Calculator</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">@L["TodayRevenue"]</div>
+                <div class="fs-4 fw-bold">@Model.TodayRevenue.ToString("N2") ETB</div>
+                <div class="small text-muted">@Model.TodaySalesCount sales today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">@L["EstimatedProfit"] (Today)</div>
+                <div class="fs-4 fw-bold text-success">@Model.TodayEstimatedProfit.ToString("N2") ETB</div>
+                <div class="small text-muted">Month: @Model.MonthlyEstimatedProfit.ToString("N2") ETB</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">@L["DailyEqub"] (@Model.EqubSavingPercent%)</div>
+                <div class="fs-4 fw-bold text-primary">@Model.RecommendedDailyEqubSaving.ToString("N2") ETB</div>
+                <div class="small text-muted">Based on avg daily profit</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">@L["InventoryValue"]</div>
+                <div class="fs-4 fw-bold">@Model.TotalInventoryValue.ToString("N2") ETB</div>
+                <div class="small text-danger">Credit owed: @Model.TotalCustomerCredit.ToString("N2") ETB</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-warning bg-opacity-25 fw-bold">Low Stock &amp; Out-of-Stock Alerts (@Model.LowStockAlerts.Count)</div>
+            <div class="card-body p-0">
+                @if (!Model.LowStockAlerts.Any())
+                {
+                    <p class="p-3 mb-0 text-muted">All products are sufficiently stocked.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.LowStockAlerts)
+                            {
+                                <tr>
+                                    <td>@a.ProductName</td>
+                                    <td>@a.CurrentStock.ToString("0.##")</td>
+                                    <td>@a.MinimumStockLevel.ToString("0.##")</td>
+                                    <td>
+                                        <span class="badge @(a.IsOutOfStock ? "bg-danger" : "bg-warning text-dark")">
+                                            @(a.IsOutOfStock ? "Out of Stock" : "Low Stock")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-danger bg-opacity-25 fw-bold">Overdue Customer Credits (@Model.OverdueCredits.Count)</div>
+            <div class="card-body p-0">
+                @if (!Model.OverdueCredits.Any())
+                {
+                    <p class="p-3 mb-0 text-muted">No overdue customer balances.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Customer</th><th>Phone</th><th>Balance</th><th>Overdue</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.OverdueCredits)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId">@c.CustomerName</a></td>
+                                    <td>@c.Phone</td>
+                                    <td class="fw-bold text-danger">@c.CurrentBalance.ToString("N2") ETB</td>
+                                    <td><span class="badge bg-danger">@c.DaysOverdue d</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Top Selling Products (30 Days)</div>
+            <div class="card-body p-0">
+                @if (!Model.TopSellingProducts.Any())
+                {
+                    <p class="p-3 mb-0 text-muted">No sales recorded yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Product</th><th>Sold</th><th>Revenue</th><th>Profit</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.TopSellingProducts)
+                            {
+                                <tr><td>@p.ProductName</td><td>@p.QuantitySold.ToString("0.##")</td><td>@p.Revenue.ToString("N2")</td><td class="text-success">@p.Profit.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Live Domain Event Log (Event-Driven Bus)</div>
+            <div class="card-body" style="max-height: 240px; overflow-y: auto;">
+                @if (!Model.RecentEvents.Any())
+                {
+                    <p class="mb-0 text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled small mb-0 font-monospace">
+                        @foreach (var evt in Model.RecentEvents)
+                        {
+                            <li class="border-bottom py-1">@evt</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

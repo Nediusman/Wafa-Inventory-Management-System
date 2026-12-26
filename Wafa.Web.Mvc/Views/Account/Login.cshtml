@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Login";
+}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title text-center mb-3 fw-bold text-success">@L["AppTitle"]</h4>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                <form asp-action="Login" method="post">
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input name="username" class="form-control form-control-lg" required autofocus />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input name="password" type="password" class="form-control form-control-lg" required />
+                    </div>
+                    <button type="submit" class="btn btn-success btn-touch w-100">Sign In</button>
+                </form>
+                <hr />
+                <div class="small text-muted">
+                    <div><strong>Demo Accounts:</strong></div>
+                    <div>Owner: <code>owner</code> / <code>Wafa@123</code></div>
+                    <div>Manager: <code>manager</code> / <code>Manager@123</code></div>
+                    <div>Cashier: <code>cashier</code> / <code>Cashier@123</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

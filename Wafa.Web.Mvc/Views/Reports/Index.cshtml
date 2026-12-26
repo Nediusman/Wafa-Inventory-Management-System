@@ -1,0 +1,47 @@
+@model SalesReportDto
+@{
+    ViewData["Title"] = L["Reports"];
+    string period = (string)(ViewBag.Period ?? "daily");
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+    <h3 class="mb-0 fw-bold">@L["Reports"]</h3>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" asp-route-period="daily" class="btn @(period == "daily" ? "btn-success" : "btn-outline-success")">Daily</a>
+        <a asp-action="Index" asp-route-period="weekly" class="btn @(period == "weekly" ? "btn-success" : "btn-outline-success")">Weekly</a>
+        <a asp-action="Index" asp-route-period="monthly" class="btn @(period == "monthly" ? "btn-success" : "btn-outline-success")">Monthly</a>
+        <button onclick="window.print()" class="btn btn-dark">Print / Save PDF</button>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h4 class="fw-bold">@Model.PeriodLabel</h4>
+    <p class="text-muted small">Range: @Model.StartDate.ToString("yyyy-MM-dd") to @Model.EndDate.ToString("yyyy-MM-dd HH:mm") UTC</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded"><div class="small text-muted">Transactions</div><div class="fs-5 fw-bold">@Model.TotalTransactions</div></div></div>
+        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded"><div class="small text-muted">Total Revenue</div><div class="fs-5 fw-bold">@Model.TotalRevenue.ToString("N2") ETB</div></div></div>
+        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded"><div class="small text-muted">Estimated Profit</div><div class="fs-5 fw-bold text-success">@Model.EstimatedProfit.ToString("N2") ETB</div></div></div>
+        <div class="col-6 col-md-3"><div class="p-3 bg-light rounded"><div class="small text-muted">Recommended Equb</div><div class="fs-5 fw-bold text-primary">@Model.RecommendedEqubContribution.ToString("N2") ETB</div></div></div>
+    </div>
+
+    <div class="mb-3 small">
+        <strong>Cash Sales:</strong> @Model.CashSalesTotal.ToString("N2") ETB &nbsp;|&nbsp;
+        <strong>Credit Sales:</strong> @Model.CreditSalesTotal.ToString("N2") ETB &nbsp;|&nbsp;
+        <strong>Total Cost:</strong> @Model.TotalCost.ToString("N2") ETB
+    </div>
+
+    <table class="table table-sm table-bordered">
+        <thead class="table-light"><tr><th>Product</th><th class="text-end">Qty Sold</th><th class="text-end">Revenue</th><th class="text-end">Profit</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.ProductBreakdown)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td class="text-end">@item.QuantitySold.ToString("0.##")</td>
+                    <td class="text-end">@item.Revenue.ToString("N2") ETB</td>
+                    <td class="text-end text-success">@item.Profit.ToString("N2") ETB</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
