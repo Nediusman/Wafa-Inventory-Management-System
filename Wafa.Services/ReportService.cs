@@ -48,7 +48,7 @@ public class ReportService : IReportService
             .ToListAsync();
 
         decimal inventoryValue = products.Sum(p => p.CurrentStock * p.CostPerUnit);
-        decimal totalCredit = await _db.Customers.SumAsync(c => c.CurrentBalance);
+        decimal totalCredit = (await _db.Customers.Select(c => c.CurrentBalance).ToListAsync()).Sum();
 
         var saleItemsLast30Days = await _db.SaleItems
             .Include(si => si.Product)
