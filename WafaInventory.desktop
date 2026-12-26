@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Wafa Inventory
+Comment=Wafa Inventory Management System
+Exec=/home/kali/buna/launch-wafa-desktop.sh
+Icon=applications-office
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=WafaInventory
