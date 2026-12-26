@@ -43,13 +43,13 @@
                         <td class="fw-bold text-success">@p.SellingPrice.ToString("N2") ETB</td>
                         <td>
                             <span id="stockBadge-@p.Id" class="badge @(p.CurrentStock <= 0 ? "bg-danger" : p.CurrentStock <= p.MinimumStockLevel ? "bg-warning text-dark" : "bg-success")">
-                                @p.CurrentStock.ToString("0.##") @p.BuyingUnit
+                                @p.CurrentStock.ToString("0.##") @p.SellingUnitName
                             </span>
                         </td>
                         <td class="text-nowrap">
                             @if (canEdit)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(@p.Id, '@p.Name.Replace("'", "\\'")', '@p.BuyingUnit')">+/- Stock</button>
+                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(@p.Id, '@p.Name.Replace("'", "\\'")', '@p.SellingUnitName')">+/- Stock</button>
                             }
                             <a asp-action="PriceLabel" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Label</a>
                             <a asp-action="Movements" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info">History</a>
@@ -113,9 +113,9 @@ async function fetchProducts() {
             <td>${p.category}</td>
             <td>${Number(p.costPerUnit).toFixed(2)} ETB</td>
             <td class="fw-bold text-success">${Number(p.sellingPrice).toFixed(2)} ETB</td>
-            <td><span id="stockBadge-${p.id}" class="badge ${badge}">${p.currentStock} ${p.buyingUnit}</span></td>
+            <td><span id="stockBadge-${p.id}" class="badge ${badge}">${p.currentStock} ${p.sellingUnitName || p.buyingUnit}</span></td>
             <td class="text-nowrap">
-                ${canEdit ? `<button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(${p.id}, '${safeName}', '${p.buyingUnit}')">+/- Stock</button>` : ''}
+                ${canEdit ? `<button type="button" class="btn btn-sm btn-outline-dark" onclick="openQuickStock(${p.id}, '${safeName}', '${p.sellingUnitName || p.buyingUnit}')">+/- Stock</button>` : ''}
                 <a href="/Products/PriceLabel/${p.id}" class="btn btn-sm btn-outline-secondary">Label</a>
                 <a href="/Products/Movements/${p.id}" class="btn btn-sm btn-outline-info">History</a>
                 ${canEdit ? `<a href="/Products/Edit/${p.id}" class="btn btn-sm btn-outline-primary">Edit</a>

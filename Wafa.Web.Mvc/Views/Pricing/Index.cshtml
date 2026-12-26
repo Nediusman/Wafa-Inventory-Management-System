@@ -43,13 +43,12 @@
                 <div id="bulkPackBox" class="col-12">
                     <div class="p-3 rounded border border-success-subtle bg-success-subtle bg-opacity-25">
                         <div class="row g-2 align-items-center">
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold mb-1">How many Packs/Pieces in 1 Carton?</label>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold mb-1" id="lblBulkCount">Units inside 1 Carton / Bulk</label>
                                 <input asp-for="UnitsPerBulkPackage" type="number" min="1" step="1" class="form-control calc-input" />
                             </div>
-                            <div class="col-md-6 small text-muted">
-                                Example: If 1 Carton of Biscuits has <strong>24 Packs</strong>, enter <code>24</code>.
-                                The system divides the carton price and carton expenses by 24 to find each pack's cost and profit.
+                            <div class="col-md-7 small text-muted">
+                                Works for any bulk item: <strong>Carton &rarr; 24 Packs</strong> (biscuits/drinks), <strong>Bag &rarr; 50 Kg</strong> (teff/sugar), <strong>Dozen &rarr; 12 Pieces</strong>, or <strong>Pack &rarr; 10 Pieces</strong>.
                             </div>
                         </div>
                     </div>
@@ -141,12 +140,22 @@
 const unitSel = document.getElementById('buyingUnitSelect');
 const packsInput = document.querySelector('[name="UnitsPerBulkPackage"]');
 unitSel.addEventListener('change', () => {
+    const lbl = document.getElementById('lblBulkCount');
     if (unitSel.value === 'Piece') {
         packsInput.value = 1;
+        lbl.textContent = 'Units per Piece';
     } else if (unitSel.value === 'Dozen') {
         packsInput.value = 12;
-    } else if (parseInt(packsInput.value) <= 1) {
-        packsInput.value = 24;
+        lbl.textContent = 'Pieces inside 1 Dozen';
+    } else if (unitSel.value === 'Bag') {
+        if (parseInt(packsInput.value) <= 1) packsInput.value = 50;
+        lbl.textContent = 'Kg / Units inside 1 Bag';
+    } else if (unitSel.value === 'Pack') {
+        if (parseInt(packsInput.value) <= 1) packsInput.value = 10;
+        lbl.textContent = 'Pieces inside 1 Pack';
+    } else {
+        if (parseInt(packsInput.value) <= 1) packsInput.value = 24;
+        lbl.textContent = 'Packs / Pieces inside 1 Carton';
     }
     recalc();
 });

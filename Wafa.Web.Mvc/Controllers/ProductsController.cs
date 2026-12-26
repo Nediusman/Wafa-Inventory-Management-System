@@ -60,6 +60,7 @@ public class ProductsController : Controller
             p.SellingPrice,
             p.CurrentStock,
             p.MinimumStockLevel,
+            p.SellingUnitName,
             IsLowStock = p.CurrentStock <= p.MinimumStockLevel
         }).ToListAsync();
 

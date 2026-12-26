@@ -25,7 +25,7 @@
                     <select asp-for="BuyingUnit" asp-items="Html.GetEnumSelectList<BuyingUnit>()" class="form-select prod-calc" id="buyingUnitSel"></select>
                 </div>
                 <div class="col-md-4" id="packsBox">
-                    <label asp-for="UnitsPerBulkPackage" class="form-label fw-bold text-success">Packs / Pieces per Carton</label>
+                    <label asp-for="UnitsPerBulkPackage" class="form-label fw-bold text-success" id="lblUnitsPerBulk">Units inside 1 Bulk Package</label>
                     <input asp-for="UnitsPerBulkPackage" type="number" min="1" step="1" value="1" class="form-control prod-calc" id="packsPerCarton" />
                 </div>
                 <div class="col-md-4">
@@ -103,16 +103,31 @@ const sellUnitInput = document.getElementById('sellUnitName');
 
 unitSel.addEventListener('change', () => {
     const text = unitSel.options[unitSel.selectedIndex].text;
-    if (text === 'Carton' || text === 'Bag' || text === 'Pack') {
+    const lblBulk = document.getElementById('lblUnitsPerBulk');
+    const lblBuy = document.getElementById('lblBuyPrice');
+    const lblQty = document.getElementById('lblInitQty');
+    if (text === 'Carton') {
         if (parseInt(packsInput.value) <= 1) packsInput.value = 24;
-        if (sellUnitInput.value === 'Piece') sellUnitInput.value = 'Pack';
+        sellUnitInput.value = 'Pack';
+    } else if (text === 'Bag') {
+        if (parseInt(packsInput.value) <= 1) packsInput.value = 50;
+        sellUnitInput.value = 'Kg';
     } else if (text === 'Dozen') {
         packsInput.value = 12;
         sellUnitInput.value = 'Piece';
-    } else if (text === 'Piece') {
+    } else if (text === 'Pack') {
+        if (parseInt(packsInput.value) <= 1) packsInput.value = 10;
+        sellUnitInput.value = 'Piece';
+    } else if (text === 'Kg' || text === 'Liter') {
+        packsInput.value = 1;
+        sellUnitInput.value = text;
+    } else {
         packsInput.value = 1;
         sellUnitInput.value = 'Piece';
     }
+    lblBulk.textContent = `${sellUnitInput.value}s inside 1 ${text}`;
+    lblBuy.textContent = `Buying Price (per ${text})`;
+    lblQty.textContent = `Quantity Bought (${text}s)`;
     updatePreview();
 });
 
