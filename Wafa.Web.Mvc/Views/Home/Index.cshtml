@@ -2,48 +2,95 @@
 @{
     ViewData["Title"] = L["Dashboard"];
 }
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h3 class="mb-0 fw-bold">@L["Dashboard"]</h3>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold">@L["Dashboard"]</h3>
+        <div class="text-muted small">Real-time business performance, Equb insights &amp; domain event alerts</div>
+    </div>
     <div class="d-flex gap-2">
-        <a asp-controller="Sales" asp-action="Index" class="btn btn-success btn-touch">+ New Sale (POS)</a>
-        <a asp-controller="Pricing" asp-action="Index" class="btn btn-outline-success btn-touch">Price Calculator</a>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-success btn-touch"><i class="bi bi-cart-plus me-1"></i> New Sale (POS)</a>
+        <a asp-controller="Pricing" asp-action="Index" class="btn btn-outline-success btn-touch"><i class="bi bi-calculator me-1"></i> Price Calculator</a>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">@L["TodayRevenue"]</div>
-                <div class="fs-4 fw-bold">@Model.TodayRevenue.ToString("N2") ETB</div>
-                <div class="small text-muted">@Model.TodaySalesCount sales today</div>
+    <div class="col-6 col-xl-3">
+        <div class="card kpi-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">@L["TodayRevenue"]</div>
+                    <div class="fs-4 fw-bold mt-1">@Model.TodayRevenue.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-muted mt-1">@Model.TodaySalesCount sale(s) today</div>
+                </div>
+                <span class="kpi-icon bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">@L["EstimatedProfit"] (Today)</div>
-                <div class="fs-4 fw-bold text-success">@Model.TodayEstimatedProfit.ToString("N2") ETB</div>
-                <div class="small text-muted">Month: @Model.MonthlyEstimatedProfit.ToString("N2") ETB</div>
+    <div class="col-6 col-xl-3">
+        <div class="card kpi-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">@L["EstimatedProfit"]</div>
+                    <div class="fs-4 fw-bold text-success mt-1">@Model.TodayEstimatedProfit.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-muted mt-1">Month: @Model.MonthlyEstimatedProfit.ToString("N2") ETB</div>
+                </div>
+                <span class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-graph-up"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">@L["DailyEqub"] (@Model.EqubSavingPercent%)</div>
-                <div class="fs-4 fw-bold text-primary">@Model.RecommendedDailyEqubSaving.ToString("N2") ETB</div>
-                <div class="small text-muted">Based on avg daily profit</div>
+    <div class="col-6 col-xl-3">
+        <div class="card kpi-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">@L["DailyEqub"] (@Model.EqubSavingPercent%)</div>
+                    <div class="fs-4 fw-bold text-primary mt-1">@Model.RecommendedDailyEqubSaving.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-muted mt-1">Recommended daily saving</div>
+                </div>
+                <span class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-piggy-bank"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card shadow-sm h-100">
+    <div class="col-6 col-xl-3">
+        <div class="card kpi-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">@L["InventoryValue"]</div>
+                    <div class="fs-4 fw-bold mt-1">@Model.TotalInventoryValue.ToString("N2") <span class="fs-6 fw-normal">ETB</span></div>
+                    <div class="small text-danger mt-1">Credit owed: @Model.TotalCustomerCredit.ToString("N2") ETB</div>
+                </div>
+                <span class="kpi-icon bg-info-subtle text-info"><i class="bi bi-boxes"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header bg-transparent fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bar-chart-line me-1 text-success"></i> 7-Day Revenue &amp; Profit Trend</span>
+                <span class="badge bg-light text-dark border">ETB</span>
+            </div>
             <div class="card-body">
-                <div class="text-muted small">@L["InventoryValue"]</div>
-                <div class="fs-4 fw-bold">@Model.TotalInventoryValue.ToString("N2") ETB</div>
-                <div class="small text-danger">Credit owed: @Model.TotalCustomerCredit.ToString("N2") ETB</div>
+                <canvas id="trendChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-transparent fw-bold"><i class="bi bi-trophy me-1 text-warning"></i> Top Products (30d)</div>
+            <div class="card-body">
+                @if (!Model.TopSellingProducts.Any())
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-cart3 fs-2 d-block mb-2"></i>
+                        Complete a sale in POS to see top-selling product charts.
+                    </div>
+                }
+                else
+                {
+                    <canvas id="topProductsChart" height="210"></canvas>
+                }
             </div>
         </div>
     </div>
@@ -51,8 +98,10 @@
 
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header bg-warning bg-opacity-25 fw-bold">Low Stock &amp; Out-of-Stock Alerts (@Model.LowStockAlerts.Count)</div>
+        <div class="card h-100">
+            <div class="card-header bg-warning-subtle text-warning-emphasis fw-bold">
+                <i class="bi bi-exclamation-triangle me-1"></i> Low Stock &amp; Out-of-Stock Alerts (@Model.LowStockAlerts.Count)
+            </div>
             <div class="card-body p-0">
                 @if (!Model.LowStockAlerts.Any())
                 {
@@ -60,13 +109,13 @@
                 }
                 else
                 {
-                    <table class="table table-sm mb-0">
+                    <table class="table table-sm table-hover mb-0 align-middle">
                         <thead><tr><th>Product</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
                         <tbody>
                             @foreach (var a in Model.LowStockAlerts)
                             {
                                 <tr>
-                                    <td>@a.ProductName</td>
+                                    <td class="fw-semibold">@a.ProductName</td>
                                     <td>@a.CurrentStock.ToString("0.##")</td>
                                     <td>@a.MinimumStockLevel.ToString("0.##")</td>
                                     <td>
@@ -83,8 +132,10 @@
         </div>
     </div>
     <div class="col-lg-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header bg-danger bg-opacity-25 fw-bold">Overdue Customer Credits (@Model.OverdueCredits.Count)</div>
+        <div class="card h-100">
+            <div class="card-header bg-danger-subtle text-danger-emphasis fw-bold">
+                <i class="bi bi-clock-history me-1"></i> Overdue Customer Credits (@Model.OverdueCredits.Count)
+            </div>
             <div class="card-body p-0">
                 @if (!Model.OverdueCredits.Any())
                 {
@@ -92,13 +143,13 @@
                 }
                 else
                 {
-                    <table class="table table-sm mb-0">
+                    <table class="table table-sm table-hover mb-0 align-middle">
                         <thead><tr><th>Customer</th><th>Phone</th><th>Balance</th><th>Overdue</th></tr></thead>
                         <tbody>
                             @foreach (var c in Model.OverdueCredits)
                             {
                                 <tr>
-                                    <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId">@c.CustomerName</a></td>
+                                    <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId" class="fw-semibold text-decoration-none">@c.CustomerName</a></td>
                                     <td>@c.Phone</td>
                                     <td class="fw-bold text-danger">@c.CurrentBalance.ToString("N2") ETB</td>
                                     <td><span class="badge bg-danger">@c.DaysOverdue d</span></td>
@@ -112,48 +163,56 @@
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Top Selling Products (30 Days)</div>
-            <div class="card-body p-0">
-                @if (!Model.TopSellingProducts.Any())
+<div class="card">
+    <div class="card-header bg-transparent fw-bold"><i class="bi bi-lightning-charge me-1 text-primary"></i> Live Domain Event Stream</div>
+    <div class="card-body" style="max-height: 220px; overflow-y: auto;">
+        @if (!Model.RecentEvents.Any())
+        {
+            <p class="mb-0 text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled small mb-0 font-monospace">
+                @foreach (var evt in Model.RecentEvents)
                 {
-                    <p class="p-3 mb-0 text-muted">No sales recorded yet.</p>
+                    <li class="border-bottom py-1"><i class="bi bi-dot text-success"></i> @evt</li>
                 }
-                else
-                {
-                    <table class="table table-sm mb-0">
-                        <thead><tr><th>Product</th><th>Sold</th><th>Revenue</th><th>Profit</th></tr></thead>
-                        <tbody>
-                            @foreach (var p in Model.TopSellingProducts)
-                            {
-                                <tr><td>@p.ProductName</td><td>@p.QuantitySold.ToString("0.##")</td><td>@p.Revenue.ToString("N2")</td><td class="text-success">@p.Profit.ToString("N2")</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                }
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Live Domain Event Log (Event-Driven Bus)</div>
-            <div class="card-body" style="max-height: 240px; overflow-y: auto;">
-                @if (!Model.RecentEvents.Any())
-                {
-                    <p class="mb-0 text-muted">Events will appear here when stock changes, sales complete, or overdue credits are detected.</p>
-                }
-                else
-                {
-                    <ul class="list-unstyled small mb-0 font-monospace">
-                        @foreach (var evt in Model.RecentEvents)
-                        {
-                            <li class="border-bottom py-1">@evt</li>
-                        }
-                    </ul>
-                }
-            </div>
-        </div>
+            </ul>
+        }
     </div>
 </div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.DateLabel)));
+const trendRev = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Revenue)));
+const trendProf = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysTrend.Select(t => t.Profit)));
+
+new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+        labels: trendLabels,
+        datasets: [
+            { label: 'Revenue (ETB)', data: trendRev, backgroundColor: 'rgba(27, 107, 79, 0.78)', borderRadius: 6 },
+            { label: 'Est. Profit (ETB)', data: trendProf, backgroundColor: 'rgba(212, 163, 115, 0.9)', borderRadius: 6 }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+const topCanvas = document.getElementById('topProductsChart');
+if (topCanvas) {
+    const topLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.ProductName)));
+    const topQty = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingProducts.Select(p => p.QuantitySold)));
+    new Chart(topCanvas, {
+        type: 'doughnut',
+        data: {
+            labels: topLabels,
+            datasets: [{ data: topQty, backgroundColor: ['#1b6b4f', '#2d6a4f', '#52b788', '#d4a373', '#0f3d2e'] }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+</script>
+}

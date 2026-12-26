@@ -4,60 +4,71 @@
     var customers = (List<Customer>)ViewBag.Customers;
     var recentSales = (List<Sale>)ViewBag.RecentSales;
 }
-<h3 class="fw-bold mb-3">@L["SalesPOS"]</h3>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="fw-bold mb-0">@L["SalesPOS"]</h3>
+    <div class="input-group" style="max-width: 340px;">
+        <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+        <input id="quickScan" type="text" class="form-control" placeholder="Filter or scan SKU/Barcode + Enter" />
+    </div>
+</div>
 
 <div class="row g-3">
     <div class="col-lg-7">
-        <div class="card shadow-sm p-3 mb-3">
-            <h5 class="fw-bold mb-3">Add Item to Sale</h5>
-            <div class="row g-2 align-items-end">
-                <div class="col-md-6">
-                    <label class="form-label">Product</label>
-                    <select id="posProduct" class="form-select form-select-lg">
-                        @foreach (var p in products)
-                        {
-                            <option value="@p.Id" data-name="@p.Name" data-price="@p.SellingPrice" data-stock="@p.CurrentStock">
-                                @p.Name (@p.SellingPrice.ToString("N2") ETB | Stock: @p.CurrentStock.ToString("0.##"))
-                            </option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Qty</label>
-                    <input id="posQty" type="number" value="1" min="0.1" step="0.1" class="form-control form-control-lg" />
-                </div>
-                <div class="col-md-3">
-                    <button id="btnAddItem" type="button" class="btn btn-primary btn-touch w-100">+ Add</button>
-                </div>
+        <div class="card p-3 mb-3">
+            <div class="fw-bold mb-2 small text-muted text-uppercase">Quick-Tap Products</div>
+            <div id="posTileGrid" class="row g-2">
+                @foreach (var p in products)
+                {
+                    <div class="col-6 col-md-4 pos-tile-wrap" data-search="@($"{p.Name} {p.Sku} {p.Barcode}".ToLowerInvariant())">
+                        <button type="button" class="pos-tile" onclick="addProductToCart(@p.Id, '@p.Name.Replace("'", "\\'")', @p.SellingPrice)">
+                            <div class="fw-semibold text-truncate">@p.Name</div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <span class="text-success fw-bold small">@p.SellingPrice.ToString("N2") ETB</span>
+                                <span class="badge bg-light text-dark border">@p.CurrentStock.ToString("0.##")</span>
+                            </div>
+                        </button>
+                    </div>
+                }
             </div>
         </div>
 
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Cart</div>
+        <div class="card">
+            <div class="card-header bg-transparent fw-bold d-flex justify-content-between">
+                <span><i class="bi bi-cart3 me-1"></i> Current Cart</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="cart.length=0;renderCart();">Clear</button>
+            </div>
             <div class="table-responsive">
                 <table class="table mb-0 align-middle">
-                    <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th></th></tr></thead>
+                    <thead><tr><th>Product</th><th style="width:110px;">Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
                     <tbody id="cartBody"></tbody>
                 </table>
             </div>
             <div class="card-footer d-flex justify-content-between align-items-center">
                 <span class="fs-5 fw-bold">Total: <span id="cartTotal" class="text-success">0.00</span> ETB</span>
+                <span id="changeDueBadge" class="badge bg-info-subtle text-info-emphasis fs-6 d-none"></span>
             </div>
         </div>
     </div>
 
     <div class="col-lg-5">
-        <div class="card shadow-sm p-3 mb-3">
-            <h5 class="fw-bold mb-3">Payment &amp; Completion</h5>
+        <div class="card p-3 mb-3">
+            <h5 class="fw-bold mb-3">Payment &amp; Checkout</h5>
             <div class="mb-3">
-                <label class="form-label">Payment Type</label>
+                <label class="form-label fw-semibold">Payment Type</label>
                 <select id="posPaymentType" class="form-select form-select-lg">
                     <option value="1">Cash</option>
                     <option value="2">Credit (Customer Debt)</option>
                 </select>
             </div>
+            <div id="cashTenderGroup" class="mb-3">
+                <label class="form-label">Cash Tendered (ETB)</label>
+                <input id="posCashTendered" type="number" min="0" step="0.01" class="form-control" placeholder="Optional — calculates change" />
+            </div>
             <div class="mb-3" id="customerGroup" style="display:none;">
-                <label class="form-label">Customer</label>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label mb-0">Customer</label>
+                    <button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="modal" data-bs-target="#quickCustomerModal">+ New Customer</button>
+                </div>
                 <select id="posCustomer" class="form-select">
                     <option value="">-- Select Customer --</option>
                     @foreach (var c in customers)
@@ -69,16 +80,18 @@
                 <input id="posAmountPaid" type="number" value="0" min="0" step="0.01" class="form-control" />
             </div>
             <div id="posError" class="alert alert-danger d-none"></div>
-            <button id="btnCompleteSale" type="button" class="btn btn-success btn-touch w-100 fs-5">Complete Sale</button>
+            <button id="btnCompleteSale" type="button" class="btn btn-success btn-touch w-100 fs-5">
+                <i class="bi bi-check2-all me-1"></i> Complete Sale
+            </button>
         </div>
 
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Recent Sales</div>
+        <div class="card">
+            <div class="card-header bg-transparent fw-bold">Recent Sales</div>
             <div class="list-group list-group-flush">
                 @foreach (var s in recentSales)
                 {
                     <a asp-action="Receipt" asp-route-id="@s.Id" class="list-group-item list-group-item-action d-flex justify-content-between">
-                        <span>@s.ReceiptNumber (@s.PaymentType)</span>
+                        <span>@s.ReceiptNumber <span class="badge bg-secondary-subtle text-secondary-emphasis">@s.PaymentType</span></span>
                         <span class="fw-bold">@s.TotalAmount.ToString("N2") ETB</span>
                     </a>
                 }
@@ -87,9 +100,37 @@
     </div>
 </div>
 
+<div class="modal fade" id="quickCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title fw-bold">Quick-Register Customer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Full Name</label><input id="qcName" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label">Phone</label><input id="qcPhone" class="form-control" /></div>
+                <div class="mb-2"><label class="form-label">Credit Limit (ETB)</label><input id="qcLimit" type="number" value="10000" class="form-control" /></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success" onclick="saveQuickCustomer()">Save Customer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
 const cart = [];
+const updateChange = (total) => {
+    const badge = document.getElementById('changeDueBadge');
+    const tendered = parseFloat(document.getElementById('posCashTendered').value);
+    if (document.getElementById('posPaymentType').value === '1' && tendered > 0) {
+        const diff = tendered - total;
+        badge.textContent = diff >= 0 ? `Change: ${diff.toFixed(2)} ETB` : `Short: ${Math.abs(diff).toFixed(2)} ETB`;
+        badge.classList.remove('d-none');
+    } else {
+        badge.classList.add('d-none');
+    }
+};
+
 const renderCart = () => {
     const body = document.getElementById('cartBody');
     let total = 0;
@@ -97,31 +138,71 @@ const renderCart = () => {
         const line = item.qty * item.price;
         total += line;
         return `<tr>
-            <td>${item.name}</td>
-            <td>${item.qty}</td>
+            <td class="fw-semibold">${item.name}</td>
+            <td><input type="number" min="0.1" step="0.1" value="${item.qty}" class="form-control form-control-sm" onchange="cart[${idx}].qty=parseFloat(this.value)||1;renderCart();" /></td>
             <td>${item.price.toFixed(2)}</td>
             <td class="fw-bold">${line.toFixed(2)}</td>
-            <td><button class="btn btn-sm btn-outline-danger" onclick="cart.splice(${idx},1);renderCart();">x</button></td>
+            <td><button class="btn btn-sm btn-outline-danger" onclick="cart.splice(${idx},1);renderCart();"><i class="bi bi-x"></i></button></td>
         </tr>`;
     }).join('');
     document.getElementById('cartTotal').textContent = total.toFixed(2);
+    updateChange(total);
 };
 
-document.getElementById('btnAddItem').addEventListener('click', () => {
-    const sel = document.getElementById('posProduct');
-    const opt = sel.options[sel.selectedIndex];
-    if (!opt) return;
-    const qty = parseFloat(document.getElementById('posQty').value) || 1;
-    const productId = parseInt(opt.value);
+function addProductToCart(productId, name, price) {
     const existing = cart.find(x => x.productId === productId);
-    if (existing) existing.qty += qty;
-    else cart.push({ productId, name: opt.dataset.name, price: parseFloat(opt.dataset.price), qty });
+    if (existing) existing.qty += 1;
+    else cart.push({ productId, name, price, qty: 1 });
     renderCart();
+}
+
+document.getElementById('posCashTendered').addEventListener('input', () => {
+    const total = parseFloat(document.getElementById('cartTotal').textContent) || 0;
+    updateChange(total);
+});
+
+document.getElementById('quickScan').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.pos-tile-wrap').forEach(el => {
+        el.style.display = !q || el.dataset.search.includes(q) ? '' : 'none';
+    });
+});
+
+document.getElementById('quickScan').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const visible = [...document.querySelectorAll('.pos-tile-wrap')].filter(el => el.style.display !== 'none');
+        if (visible.length === 1) {
+            visible[0].querySelector('button').click();
+            e.target.value = '';
+            document.querySelectorAll('.pos-tile-wrap').forEach(el => el.style.display = '');
+        }
+    }
 });
 
 document.getElementById('posPaymentType').addEventListener('change', (e) => {
-    document.getElementById('customerGroup').style.display = e.target.value === '2' ? 'block' : 'none';
+    const isCredit = e.target.value === '2';
+    document.getElementById('customerGroup').style.display = isCredit ? 'block' : 'none';
+    document.getElementById('cashTenderGroup').style.display = isCredit ? 'none' : 'block';
 });
+
+async function saveQuickCustomer() {
+    const resp = await fetch('/Customers/QuickCreate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            fullName: document.getElementById('qcName').value,
+            phone: document.getElementById('qcPhone').value,
+            creditLimit: parseFloat(document.getElementById('qcLimit').value) || 10000
+        })
+    });
+    if (!resp.ok) return;
+    const c = await resp.json();
+    const sel = document.getElementById('posCustomer');
+    const opt = new Option(`${c.fullName} (Bal: 0.00 / Lim: ${c.creditLimit.toFixed(2)})`, c.id, true, true);
+    sel.add(opt);
+    bootstrap.Modal.getInstance(document.getElementById('quickCustomerModal')).hide();
+}
 
 document.getElementById('btnCompleteSale').addEventListener('click', async () => {
     const errBox = document.getElementById('posError');

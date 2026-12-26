@@ -131,6 +131,25 @@ public class ReportService : IReportService
 
         decimal recommendedEqub = Math.Round(Math.Max(0m, avgDailyProfit) * (equbPercent / 100m), 2, MidpointRounding.AwayFromZero);
 
+        var sevenDaysAgo = todayStart.AddDays(-6);
+        var weekSales = await _db.Sales
+            .Where(s => s.SaleDate >= sevenDaysAgo)
+            .ToListAsync();
+
+        var trend = Enumerable.Range(0, 7)
+            .Select(offset =>
+            {
+                var day = sevenDaysAgo.AddDays(offset);
+                var daySales = weekSales.Where(s => s.SaleDate.Date == day).ToList();
+                return new DailyTrendPoint
+                {
+                    DateLabel = day.ToString("MMM dd"),
+                    Revenue = daySales.Sum(s => s.TotalAmount),
+                    Profit = daySales.Sum(s => s.EstimatedProfit)
+                };
+            })
+            .ToList();
+
         return new DashboardInsightsDto
         {
             TodayRevenue = todaySales.Sum(s => s.TotalAmount),
@@ -142,6 +161,7 @@ public class ReportService : IReportService
             TotalCustomerCredit = totalCredit,
             RecommendedDailyEqubSaving = recommendedEqub,
             EqubSavingPercent = equbPercent,
+            Last7DaysTrend = trend,
             TopSellingProducts = topSelling,
             SlowMovingProducts = slowMoving,
             LowStockAlerts = lowStockAlerts,

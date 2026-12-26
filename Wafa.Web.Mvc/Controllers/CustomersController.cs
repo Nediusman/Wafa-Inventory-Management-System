@@ -42,6 +42,27 @@ public class CustomersController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    public record QuickCustomerInput(string FullName, string? Phone, decimal CreditLimit);
+
+    [HttpPost]
+    public async Task<IActionResult> QuickCreate([FromBody] QuickCustomerInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.FullName))
+            return BadRequest(new { message = "Customer name is required." });
+
+        var customer = new Customer
+        {
+            FullName = input.FullName.Trim(),
+            Phone = input.Phone?.Trim(),
+            CreditLimit = input.CreditLimit > 0 ? input.CreditLimit : 10000m,
+            DefaultDueDays = 14,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.Customers.Add(customer);
+        await _db.SaveChangesAsync();
+        return Json(new { customer.Id, customer.FullName, customer.CurrentBalance, customer.CreditLimit });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {

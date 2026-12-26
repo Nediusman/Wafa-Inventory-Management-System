@@ -3,12 +3,23 @@
     ViewData["Title"] = L["PriceCalculator"];
     var result = (PriceCalculationResult)ViewBag.Result;
 }
-<h3 class="fw-bold mb-3">@L["PriceCalculator"] (Event-Driven)</h3>
-<p class="text-muted">Adjust any cost, expense, VAT, or profit field. The <code>input</code> event triggers an instant AJAX calculation without reloading the page.</p>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">@L["PriceCalculator"]</h3>
+        <div class="text-muted small">Event-driven cost &amp; margin calculator — updates live as you type</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setVat(0)">0% VAT (Staple)</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setVat(15)">15% VAT</button>
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="setMargin(15)">15% Margin</button>
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="setMargin(20)">20% Margin</button>
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="setMargin(30)">30% Margin</button>
+    </div>
+</div>
 
 <div class="row g-4">
     <div class="col-lg-7">
-        <form id="pricingForm" asp-action="ApplyToProduct" method="post" class="card shadow-sm p-3">
+        <form id="pricingForm" asp-action="ApplyToProduct" method="post" class="card p-3 p-lg-4">
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Buying Price (per unit)</label>
@@ -18,45 +29,18 @@
                     <label class="form-label fw-semibold">Quantity</label>
                     <input asp-for="Quantity" type="number" step="0.01" min="1" class="form-control calc-input" />
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">Transportation</label>
-                    <input asp-for="TransportationCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Loading / Unloading</label>
-                    <input asp-for="LoadingUnloadingCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Packaging</label>
-                    <input asp-for="PackagingCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Customs / Import</label>
-                    <input asp-for="CustomsCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Storage</label>
-                    <input asp-for="StorageCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Labor</label>
-                    <input asp-for="LaborCost" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Other Expenses</label>
-                    <input asp-for="OtherExpenses" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">VAT (%)</label>
-                    <input asp-for="VatPercentage" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">Target Profit (%)</label>
-                    <input asp-for="ProfitPercentage" type="number" step="0.01" class="form-control calc-input" />
-                </div>
-                <div class="col-md-6">
+                <div class="col-md-4"><label class="form-label">Transportation</label><input asp-for="TransportationCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Loading / Unloading</label><input asp-for="LoadingUnloadingCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Packaging</label><input asp-for="PackagingCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Customs / Import</label><input asp-for="CustomsCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Storage</label><input asp-for="StorageCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Labor</label><input asp-for="LaborCost" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label">Other Expenses</label><input asp-for="OtherExpenses" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label fw-semibold">VAT (%)</label><input asp-for="VatPercentage" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-4"><label class="form-label fw-semibold">Target Profit (%)</label><input asp-for="ProfitPercentage" type="number" step="0.01" class="form-control calc-input" /></div>
+                <div class="col-md-12">
                     <label class="form-label">Manual Selling Price Override (Optional)</label>
-                    <input asp-for="ManualSellingPrice" type="number" step="0.01" class="form-control calc-input" placeholder="Leave blank for recommended" />
+                    <input asp-for="ManualSellingPrice" type="number" step="0.01" class="form-control calc-input" placeholder="Leave blank to use Recommended Selling Price" />
                 </div>
             </div>
 
@@ -69,7 +53,7 @@
                         <select name="productId" asp-items="ViewBag.Products" class="form-select"></select>
                     </div>
                     <div class="col-md-6">
-                        <button type="submit" class="btn btn-success btn-touch w-100">Save Purchase &amp; Update Stock</button>
+                        <button type="submit" class="btn btn-success btn-touch w-100"><i class="bi bi-check2-circle me-1"></i> Save Purchase &amp; Update Stock</button>
                     </div>
                 </div>
             }
@@ -77,9 +61,19 @@
     </div>
 
     <div class="col-lg-5">
-        <div class="card shadow-sm border-success">
-            <div class="card-header bg-success text-white fw-bold">Live Calculation Results</div>
+        <div class="card border-success overflow-hidden">
+            <div class="card-header bg-success text-white fw-bold"><i class="bi bi-lightning-charge me-1"></i> Live Calculation Results</div>
             <div class="card-body">
+                <div class="mb-3">
+                    <div class="small text-muted mb-1">Price Breakdown (Base Cost / Expenses / Profit / VAT)</div>
+                    <div class="progress" style="height: 14px;">
+                        <div id="barBase" class="progress-bar bg-secondary" style="width: 60%"></div>
+                        <div id="barExp" class="progress-bar bg-warning" style="width: 10%"></div>
+                        <div id="barProfit" class="progress-bar bg-success" style="width: 20%"></div>
+                        <div id="barVat" class="progress-bar bg-info" style="width: 10%"></div>
+                    </div>
+                </div>
+
                 <dl class="row mb-0 fs-5">
                     <dt class="col-7 text-muted small">Base Purchase Cost</dt>
                     <dd class="col-5 text-end" id="resBaseCost">@result.BasePurchaseCost.ToString("N2") ETB</dd>
@@ -93,13 +87,13 @@
                     <dt class="col-7">Cost Per Unit</dt>
                     <dd class="col-5 text-end fw-bold text-primary" id="resCostPerUnit">@result.CostPerUnit.ToString("N2") ETB</dd>
 
-                    <dt class="col-7">Recommended Selling Price</dt>
+                    <dt class="col-7">Recommended Price</dt>
                     <dd class="col-5 text-end fw-bold text-success" id="resRecPrice">@result.RecommendedSellingPrice.ToString("N2") ETB</dd>
 
                     <dt class="col-7">Final Selling Price</dt>
                     <dd class="col-5 text-end fw-bold" id="resFinalPrice">@result.FinalSellingPrice.ToString("N2") ETB</dd>
 
-                    <dt class="col-7">Expected Profit / Item</dt>
+                    <dt class="col-7">Profit / Item</dt>
                     <dd class="col-5 text-end text-success fw-bold" id="resProfitItem">@result.ExpectedProfitPerItem.ToString("N2") ETB</dd>
 
                     <dt class="col-7">Total Expected Profit</dt>
@@ -112,41 +106,52 @@
 
 @section Scripts {
 <script>
-document.querySelectorAll('.calc-input').forEach(el => {
-    el.addEventListener('input', async () => {
-        const num = name => parseFloat(document.querySelector(`[name="${name}"]`).value) || 0;
-        const manualVal = document.querySelector('[name="ManualSellingPrice"]').value;
-        const payload = {
-            buyingPrice: num('BuyingPrice'),
-            quantity: num('Quantity') || 1,
-            transportationCost: num('TransportationCost'),
-            loadingUnloadingCost: num('LoadingUnloadingCost'),
-            packagingCost: num('PackagingCost'),
-            customsCost: num('CustomsCost'),
-            storageCost: num('StorageCost'),
-            laborCost: num('LaborCost'),
-            otherExpenses: num('OtherExpenses'),
-            vatPercentage: num('VatPercentage'),
-            profitPercentage: num('ProfitPercentage'),
-            manualSellingPrice: manualVal ? parseFloat(manualVal) : null
-        };
-        const resp = await fetch('/Pricing/Calculate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        if (!resp.ok) return;
-        const r = await resp.json();
-        const fmt = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB';
-        document.getElementById('resBaseCost').textContent = fmt(r.basePurchaseCost);
-        document.getElementById('resAddExp').textContent = fmt(r.totalAdditionalExpenses);
-        document.getElementById('resTotalCost').textContent = fmt(r.totalProductCost);
-        document.getElementById('resCostPerUnit').textContent = fmt(r.costPerUnit);
-        document.getElementById('resRecPrice').textContent = fmt(r.recommendedSellingPrice);
-        document.getElementById('resFinalPrice').textContent = fmt(r.finalSellingPrice);
-        document.getElementById('resProfitItem').textContent = fmt(r.expectedProfitPerItem);
-        document.getElementById('resTotalProfit').textContent = fmt(r.totalExpectedProfit);
+const recalc = async () => {
+    const num = name => parseFloat(document.querySelector(`[name="${name}"]`).value) || 0;
+    const manualVal = document.querySelector('[name="ManualSellingPrice"]').value;
+    const qty = num('Quantity') || 1;
+    const payload = {
+        buyingPrice: num('BuyingPrice'),
+        quantity: qty,
+        transportationCost: num('TransportationCost'),
+        loadingUnloadingCost: num('LoadingUnloadingCost'),
+        packagingCost: num('PackagingCost'),
+        customsCost: num('CustomsCost'),
+        storageCost: num('StorageCost'),
+        laborCost: num('LaborCost'),
+        otherExpenses: num('OtherExpenses'),
+        vatPercentage: num('VatPercentage'),
+        profitPercentage: num('ProfitPercentage'),
+        manualSellingPrice: manualVal ? parseFloat(manualVal) : null
+    };
+    const resp = await fetch('/Pricing/Calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
     });
-});
+    if (!resp.ok) return;
+    const r = await resp.json();
+    const fmt = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB';
+    document.getElementById('resBaseCost').textContent = fmt(r.basePurchaseCost);
+    document.getElementById('resAddExp').textContent = fmt(r.totalAdditionalExpenses);
+    document.getElementById('resTotalCost').textContent = fmt(r.totalProductCost);
+    document.getElementById('resCostPerUnit').textContent = fmt(r.costPerUnit);
+    document.getElementById('resRecPrice').textContent = fmt(r.recommendedSellingPrice);
+    document.getElementById('resFinalPrice').textContent = fmt(r.finalSellingPrice);
+    document.getElementById('resProfitItem').textContent = fmt(r.expectedProfitPerItem);
+    document.getElementById('resTotalProfit').textContent = fmt(r.totalExpectedProfit);
+
+    const totalDenom = Math.max(1, r.finalSellingPrice);
+    const expPerUnit = r.totalAdditionalExpenses / qty;
+    document.getElementById('barBase').style.width = `${Math.max(0, (payload.buyingPrice / totalDenom) * 100)}%`;
+    document.getElementById('barExp').style.width = `${Math.max(0, (expPerUnit / totalDenom) * 100)}%`;
+    document.getElementById('barProfit').style.width = `${Math.max(0, (r.expectedProfitPerItem / totalDenom) * 100)}%`;
+    document.getElementById('barVat').style.width = `${Math.max(0, (r.vatAmountPerUnit / totalDenom) * 100)}%`;
+};
+
+document.querySelectorAll('.calc-input').forEach(el => el.addEventListener('input', recalc));
+function setVat(v) { document.querySelector('[name="VatPercentage"]').value = v; recalc(); }
+function setMargin(m) { document.querySelector('[name="ProfitPercentage"]').value = m; recalc(); }
+recalc();
 </script>
 }

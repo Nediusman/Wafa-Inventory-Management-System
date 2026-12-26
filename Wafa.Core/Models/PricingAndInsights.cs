@@ -60,6 +60,13 @@ public class LowStockAlert
     public bool IsOutOfStock => CurrentStock <= 0;
 }
 
+public class DailyTrendPoint
+{
+    public string DateLabel { get; set; } = string.Empty;
+    public decimal Revenue { get; set; }
+    public decimal Profit { get; set; }
+}
+
 public class DashboardInsightsDto
 {
     public decimal TodayRevenue { get; set; }
@@ -71,6 +78,7 @@ public class DashboardInsightsDto
     public decimal TotalCustomerCredit { get; set; }
     public decimal RecommendedDailyEqubSaving { get; set; }
     public decimal EqubSavingPercent { get; set; } = 15m;
+    public List<DailyTrendPoint> Last7DaysTrend { get; set; } = new();
     public List<ProductSalesSummary> TopSellingProducts { get; set; } = new();
     public List<ProductSalesSummary> SlowMovingProducts { get; set; } = new();
     public List<LowStockAlert> LowStockAlerts { get; set; } = new();
