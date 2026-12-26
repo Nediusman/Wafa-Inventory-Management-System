@@ -21,10 +21,10 @@ public class CustomersController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var customers = await _db.Customers
+        var customers = (await _db.Customers.ToListAsync())
             .OrderByDescending(c => c.CurrentBalance)
             .ThenBy(c => c.FullName)
-            .ToListAsync();
+            .ToList();
         return View(customers);
     }
 

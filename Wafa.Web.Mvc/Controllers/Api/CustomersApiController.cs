@@ -26,10 +26,11 @@ public class CustomersApiController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var customers = await _db.Customers
-            .OrderByDescending(c => c.CurrentBalance)
+        var customers = (await _db.Customers
             .Select(c => new { c.Id, c.FullName, c.Phone, c.CreditLimit, c.CurrentBalance })
-            .ToListAsync();
+            .ToListAsync())
+            .OrderByDescending(c => c.CurrentBalance)
+            .ToList();
         return Ok(customers);
     }
 
