@@ -40,4 +40,26 @@ public class ReportsController : Controller
         var report = await _reportService.GetSalesReportAsync(start, now, label);
         return View(report);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportCsv(string period = "daily")
+    {
+        var now = DateTime.UtcNow;
+        var start = period.ToLowerInvariant() switch
+        {
+            "weekly" => now.Date.AddDays(-6),
+            "monthly" => new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc),
+            _ => now.Date
+        };
+
+        var report = await _reportService.GetSalesReportAsync(start, now, period);
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Product,QuantitySold,RevenueETB,ProfitETB");
+        foreach (var item in report.ProductBreakdown)
+        {
+            sb.AppendLine($"\"{item.ProductName.Replace("\"", "\"\"")}\",{item.QuantitySold:0.##},{item.Revenue:0.00},{item.Profit:0.00}");
+        }
+
+        return File(System.Text.Encoding.UTF8.GetBytes(sb.ToString()), "text/csv", $"wafa_sales_{period}_{now:yyyyMMdd}.csv");
+    }
 }

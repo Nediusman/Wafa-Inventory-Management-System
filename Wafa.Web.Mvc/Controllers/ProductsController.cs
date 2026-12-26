@@ -183,4 +183,20 @@ public class ProductsController : Controller
         ViewBag.EscPosLabel = _reportService.GenerateEscPosPriceLabel(product, shopName);
         return View(product);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Movements(int id)
+    {
+        var product = await _db.Products.FindAsync(id);
+        if (product is null) return NotFound();
+
+        var movements = await _db.StockMovements
+            .Where(m => m.ProductId == id)
+            .OrderByDescending(m => m.CreatedAt)
+            .Take(100)
+            .ToListAsync();
+
+        ViewBag.Product = product;
+        return View(movements);
+    }
 }

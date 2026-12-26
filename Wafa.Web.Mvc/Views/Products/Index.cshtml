@@ -43,6 +43,7 @@
                         </td>
                         <td class="text-nowrap">
                             <a asp-action="PriceLabel" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Label</a>
+                            <a asp-action="Movements" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info">History</a>
                             @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
                             {
                                 <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>

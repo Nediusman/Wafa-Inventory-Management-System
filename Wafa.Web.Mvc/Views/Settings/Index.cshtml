@@ -1,0 +1,23 @@
+@model List<Setting>
+@{
+    ViewData["Title"] = "Shop Settings & Backup";
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0 fw-bold">Shop Settings &amp; Backup</h3>
+    <a asp-action="DownloadBackup" class="btn btn-outline-primary btn-touch">Download SQLite Backup (.db)</a>
+</div>
+
+<form asp-action="Update" method="post" class="card shadow-sm p-3 col-lg-8">
+    @foreach (var s in Model)
+    {
+        <div class="mb-3">
+            <label class="form-label fw-semibold">@s.Key</label>
+            <input name="values[@s.Key]" value="@s.Value" class="form-control" />
+            @if (!string.IsNullOrEmpty(s.Description))
+            {
+                <div class="form-text">@s.Description</div>
+            }
+        </div>
+    }
+    <button type="submit" class="btn btn-success btn-touch">Save Settings</button>
+</form>

@@ -9,6 +9,7 @@
         <a asp-action="Index" asp-route-period="daily" class="btn @(period == "daily" ? "btn-success" : "btn-outline-success")">Daily</a>
         <a asp-action="Index" asp-route-period="weekly" class="btn @(period == "weekly" ? "btn-success" : "btn-outline-success")">Weekly</a>
         <a asp-action="Index" asp-route-period="monthly" class="btn @(period == "monthly" ? "btn-success" : "btn-outline-success")">Monthly</a>
+        <a asp-action="ExportCsv" asp-route-period="@period" class="btn btn-outline-primary">Export CSV</a>
         <button onclick="window.print()" class="btn btn-dark">Print / Save PDF</button>
     </div>
 </div>
