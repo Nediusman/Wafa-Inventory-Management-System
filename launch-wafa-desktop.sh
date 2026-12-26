@@ -34,9 +34,9 @@ if ! curl -sSf "$URL/Account/Login" >/dev/null 2>&1; then
 fi
 
 if command -v chromium >/dev/null 2>&1; then
-    chromium --app="$URL" --user-data-dir="$HOME/.cache/wafa-desktop" --class=WafaInventory --window-size=1360,860
+    chromium --app="$URL" --user-data-dir="$HOME/.cache/wafa-desktop" --class=WafaInventory --window-size=1360,860 --disable-background-networking >/dev/null 2>&1
 elif command -v google-chrome >/dev/null 2>&1; then
-    google-chrome --app="$URL" --user-data-dir="$HOME/.cache/wafa-desktop" --class=WafaInventory --window-size=1360,860
+    google-chrome --app="$URL" --user-data-dir="$HOME/.cache/wafa-desktop" --class=WafaInventory --window-size=1360,860 --disable-background-networking >/dev/null 2>&1
 elif command -v firefox >/dev/null 2>&1; then
     firefox --new-window "$URL"
 else
