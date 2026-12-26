@@ -16,8 +16,11 @@
                     <input asp-for="Sku" class="form-control" />
                 </div>
                 <div class="col-md-3">
-                    <label asp-for="CategoryId" class="form-label">Category</label>
-                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label asp-for="CategoryId" class="form-label mb-1">Category</label>
+                        <button type="button" class="btn btn-sm btn-link p-0" data-bs-toggle="modal" data-bs-target="#quickCatModal">+ New</button>
+                    </div>
+                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select" id="catSelect"></select>
                 </div>
 
                 <div class="col-md-4">
@@ -96,7 +99,36 @@
 </div>
 
 @section Scripts {
+<div class="modal fade" id="quickCatModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">New Category</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small">Name</label><input id="qcCatName" class="form-control" placeholder="e.g. Snacks &amp; Biscuits" /></div>
+                <div class="mb-2"><label class="form-label small">Description</label><input id="qcCatDesc" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-success btn-sm w-100" onclick="saveQuickCat()">Save Category</button></div>
+        </div>
+    </div>
+</div>
 <script>
+async function saveQuickCat() {
+    const name = document.getElementById('qcCatName').value.trim();
+    if (!name) return;
+    const resp = await fetch('/Categories/QuickCreate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description: document.getElementById('qcCatDesc').value })
+    });
+    if (!resp.ok) return;
+    const c = await resp.json();
+    const sel = document.getElementById('catSelect');
+    sel.add(new Option(c.name, c.id, true, true));
+    document.getElementById('qcCatName').value = '';
+    document.getElementById('qcCatDesc').value = '';
+    bootstrap.Modal.getInstance(document.getElementById('quickCatModal')).hide();
+    if (window.showToast) window.showToast(`Category '${c.name}' added`, 'success');
+}
 const unitSel = document.getElementById('buyingUnitSel');
 const packsInput = document.getElementById('packsPerCarton');
 const sellUnitInput = document.getElementById('sellUnitName');

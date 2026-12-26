@@ -33,6 +33,10 @@
                 <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> @L["Dashboard"]</a>
                 <a class="nav-link @Active("Sales")" asp-controller="Sales" asp-action="Index"><i class="bi bi-cart-check"></i> @L["SalesPOS"]</a>
                 <a class="nav-link @Active("Products")" asp-controller="Products" asp-action="Index"><i class="bi bi-box-seam"></i> @L["Products"]</a>
+                @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+                {
+                    <a class="nav-link @Active("Categories")" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags"></i> Categories</a>
+                }
                 <a class="nav-link @Active("Pricing")" asp-controller="Pricing" asp-action="Index"><i class="bi bi-calculator"></i> @L["PriceCalculator"]</a>
                 <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i> @L["CustomersCredit"]</a>
                 <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up-arrow"></i> @L["Reports"]</a>
@@ -107,6 +111,10 @@
             <a class="btn btn-outline-light text-start" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i>@L["Dashboard"]</a>
             <a class="btn btn-outline-light text-start" asp-controller="Sales" asp-action="Index"><i class="bi bi-cart-check me-2"></i>@L["SalesPOS"]</a>
             <a class="btn btn-outline-light text-start" asp-controller="Products" asp-action="Index"><i class="bi bi-box-seam me-2"></i>@L["Products"]</a>
+            @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+            {
+                <a class="btn btn-outline-light text-start" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags me-2"></i>Categories</a>
+            }
             <a class="btn btn-outline-light text-start" asp-controller="Pricing" asp-action="Index"><i class="bi bi-calculator me-2"></i>@L["PriceCalculator"]</a>
             <a class="btn btn-outline-light text-start" asp-controller="Customers" asp-action="Index"><i class="bi bi-people me-2"></i>@L["CustomersCredit"]</a>
             <a class="btn btn-outline-light text-start" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up-arrow me-2"></i>@L["Reports"]</a>
