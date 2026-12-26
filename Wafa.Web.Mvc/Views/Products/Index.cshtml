@@ -13,6 +13,7 @@
         </div>
         @if (canEdit)
         {
+            <a asp-controller="Pricing" asp-action="BulkPurchase" class="btn btn-outline-success btn-touch text-nowrap"><i class="bi bi-truck me-1"></i> Bulk City Purchase</a>
             <a asp-action="Create" class="btn btn-success btn-touch text-nowrap">+ Add Product</a>
         }
     </div>

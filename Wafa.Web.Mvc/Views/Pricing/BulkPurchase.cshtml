@@ -1,0 +1,230 @@
+@{
+    ViewData["Title"] = "Bulk Purchase (City Trip)";
+    var products = (List<Product>)ViewBag.Products;
+    var categories = (List<Category>)ViewBag.Categories;
+}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold">Bulk Purchase (City Trip Entry)</h3>
+        <div class="text-muted small">Add many products bought together in one trip &mdash; shared transport &amp; loading costs are split automatically.</div>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-touch" onclick="addRow()"><i class="bi bi-plus-lg me-1"></i> Add Product Row</button>
+</div>
+
+<div class="card p-3 mb-3">
+    <h6 class="fw-bold mb-2"><i class="bi bi-truck me-1 text-success"></i> Shared Trip Expenses (Split Proportionally Across All Items)</h6>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <label class="form-label small">Transport / Truck (ETB)</label>
+            <input id="expTransport" type="number" step="0.01" value="0" class="form-control trip-exp" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Loading / Unloading (ETB)</label>
+            <input id="expLoading" type="number" step="0.01" value="0" class="form-control trip-exp" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Other Trip Costs (ETB)</label>
+            <input id="expOther" type="number" step="0.01" value="0" class="form-control trip-exp" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Trip Notes</label>
+            <input id="tripNotes" class="form-control" placeholder="e.g. Merkato trip" />
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="min-width:190px;">Product (Existing or New)</th>
+                    <th style="min-width:110px;">Unit</th>
+                    <th style="width:90px;">Inside/Bulk</th>
+                    <th style="width:85px;">Qty</th>
+                    <th style="width:115px;">Buy Price</th>
+                    <th style="width:80px;">Profit %</th>
+                    <th style="width:80px;">VAT %</th>
+                    <th class="text-end">Cost/Unit</th>
+                    <th class="text-end">Sell/Unit</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="bulkRows"></tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small">
+            <strong>Base Purchase:</strong> <span id="sumBase">0.00</span> ETB &nbsp;|&nbsp;
+            <strong>Shared Expenses:</strong> <span id="sumExp">0.00</span> ETB &nbsp;|&nbsp;
+            <strong>Grand Total:</strong> <span id="sumGrand" class="fw-bold text-primary">0.00</span> ETB &nbsp;|&nbsp;
+            <strong>Est. Total Profit:</strong> <span id="sumProfit" class="fw-bold text-success">0.00</span> ETB
+        </div>
+        <button id="btnSaveBulk" type="button" class="btn btn-success btn-touch" onclick="submitBulk()">
+            <i class="bi bi-check2-all me-1"></i> Save All Products &amp; Update Stock
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const existingProducts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(products.Select(p => new { p.Id, p.Name, p.BuyingUnit, p.UnitsPerBulkPackage, p.SellingUnitName, p.BuyingPrice, p.VatPercentage, p.ProfitPercentage })));
+const categories = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categories.Select(c => new { c.Id, c.Name })));
+let rowIdx = 0;
+
+function addRow() {
+    const idx = rowIdx++;
+    const prodOpts = existingProducts.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    const catOpts = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const tr = document.createElement('tr');
+    tr.id = `brow-${idx}`;
+    tr.innerHTML = `
+        <td>
+            <select class="form-select form-select-sm mb-1 row-prod" onchange="onSelectProd(${idx}, this.value)">
+                <option value="0">+ Create New Product...</option>
+                ${prodOpts}
+            </select>
+            <div class="new-prod-fields d-flex gap-1">
+                <input class="form-control form-control-sm row-new-name" placeholder="New product name" />
+                <select class="form-select form-select-sm row-cat" style="max-width:115px;">${catOpts}</select>
+            </div>
+        </td>
+        <td>
+            <select class="form-select form-select-sm row-unit" onchange="onUnitChange(${idx}, this.value)">
+                <option value="2">Carton</option>
+                <option value="7">Bag</option>
+                <option value="3">Dozen</option>
+                <option value="6">Pack</option>
+                <option value="1">Piece</option>
+                <option value="4">Kg</option>
+                <option value="5">Liter</option>
+            </select>
+            <input class="form-control form-control-sm mt-1 row-sell-unit" value="Pack" placeholder="Sell unit" />
+        </td>
+        <td><input type="number" min="1" value="24" class="form-control form-control-sm row-inside" oninput="recalcAll()" /></td>
+        <td><input type="number" min="1" step="0.1" value="1" class="form-control form-control-sm row-qty" oninput="recalcAll()" /></td>
+        <td><input type="number" min="0" step="0.01" value="0" class="form-control form-control-sm row-buy" oninput="recalcAll()" /></td>
+        <td><input type="number" min="0" step="0.1" value="20" class="form-control form-control-sm row-profit" oninput="recalcAll()" /></td>
+        <td><input type="number" min="0" step="0.1" value="15" class="form-control form-control-sm row-vat" oninput="recalcAll()" /></td>
+        <td class="text-end fw-semibold row-cost-unit">0.00</td>
+        <td class="text-end fw-bold text-success row-sell-unit-price">0.00</td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('brow-${idx}').remove();recalcAll();"><i class="bi bi-x"></i></button></td>
+    `;
+    document.getElementById('bulkRows').appendChild(tr);
+    recalcAll();
+}
+
+function onSelectProd(idx, val) {
+    const tr = document.getElementById(`brow-${idx}`);
+    const newBox = tr.querySelector('.new-prod-fields');
+    if (parseInt(val) > 0) {
+        newBox.style.display = 'none';
+        const p = existingProducts.find(x => x.id === parseInt(val));
+        if (p) {
+            tr.querySelector('.row-unit').value = p.buyingUnit;
+            tr.querySelector('.row-inside').value = p.unitsPerBulkPackage || 1;
+            tr.querySelector('.row-sell-unit').value = p.sellingUnitName || 'Piece';
+            tr.querySelector('.row-buy').value = p.buyingPrice;
+            tr.querySelector('.row-profit').value = p.profitPercentage;
+            tr.querySelector('.row-vat').value = p.vatPercentage;
+        }
+    } else {
+        newBox.style.display = 'flex';
+    }
+    recalcAll();
+}
+
+function onUnitChange(idx, unitVal) {
+    const tr = document.getElementById(`brow-${idx}`);
+    const inside = tr.querySelector('.row-inside');
+    const sell = tr.querySelector('.row-sell-unit');
+    if (unitVal === '2') { inside.value = 24; sell.value = 'Pack'; }
+    else if (unitVal === '7') { inside.value = 50; sell.value = 'Kg'; }
+    else if (unitVal === '3') { inside.value = 12; sell.value = 'Piece'; }
+    else if (unitVal === '6') { inside.value = 10; sell.value = 'Piece'; }
+    else { inside.value = 1; sell.value = 'Piece'; }
+    recalcAll();
+}
+
+function recalcAll() {
+    const shared = (parseFloat(document.getElementById('expTransport').value) || 0)
+                 + (parseFloat(document.getElementById('expLoading').value) || 0)
+                 + (parseFloat(document.getElementById('expOther').value) || 0);
+    const rows = [...document.querySelectorAll('#bulkRows tr')];
+    let totalBase = 0;
+    rows.forEach(tr => {
+        const qty = parseFloat(tr.querySelector('.row-qty').value) || 0;
+        const buy = parseFloat(tr.querySelector('.row-buy').value) || 0;
+        totalBase += qty * buy;
+    });
+
+    let totalProfit = 0;
+    rows.forEach(tr => {
+        const qty = Math.max(1, parseFloat(tr.querySelector('.row-qty').value) || 0);
+        const buy = parseFloat(tr.querySelector('.row-buy').value) || 0;
+        const inside = Math.max(1, parseInt(tr.querySelector('.row-inside').value) || 1);
+        const profPct = parseFloat(tr.querySelector('.row-profit').value) || 0;
+        const vatPct = parseFloat(tr.querySelector('.row-vat').value) || 0;
+
+        const lineBase = qty * buy;
+        const alloc = totalBase > 0 ? shared * (lineBase / totalBase) : (rows.length > 0 ? shared / rows.length : 0);
+        const totalUnits = qty * inside;
+        const costPerUnit = (lineBase + alloc) / totalUnits;
+        const preVat = costPerUnit * (1 + profPct / 100);
+        const sellPerUnit = preVat * (1 + vatPct / 100);
+        totalProfit += (preVat - costPerUnit) * totalUnits;
+
+        tr.querySelector('.row-cost-unit').textContent = costPerUnit.toFixed(2);
+        tr.querySelector('.row-sell-unit-price').textContent = sellPerUnit.toFixed(2);
+    });
+
+    document.getElementById('sumBase').textContent = totalBase.toFixed(2);
+    document.getElementById('sumExp').textContent = shared.toFixed(2);
+    document.getElementById('sumGrand').textContent = (totalBase + shared).toFixed(2);
+    document.getElementById('sumProfit').textContent = totalProfit.toFixed(2);
+}
+
+document.querySelectorAll('.trip-exp').forEach(el => el.addEventListener('input', recalcAll));
+
+async function submitBulk() {
+    const items = [...document.querySelectorAll('#bulkRows tr')].map(tr => ({
+        productId: parseInt(tr.querySelector('.row-prod').value) || null,
+        newProductName: tr.querySelector('.row-new-name').value,
+        categoryId: parseInt(tr.querySelector('.row-cat').value) || null,
+        buyingUnit: parseInt(tr.querySelector('.row-unit').value),
+        unitsPerBulkPackage: parseInt(tr.querySelector('.row-inside').value) || 1,
+        sellingUnitName: tr.querySelector('.row-sell-unit').value,
+        quantity: parseFloat(tr.querySelector('.row-qty').value) || 1,
+        buyingPrice: parseFloat(tr.querySelector('.row-buy').value) || 0,
+        profitPercentage: parseFloat(tr.querySelector('.row-profit').value) || 0,
+        vatPercentage: parseFloat(tr.querySelector('.row-vat').value) || 0
+    })).filter(x => x.buyingPrice > 0 && (x.productId || x.newProductName));
+
+    if (items.length === 0) {
+        if (window.showToast) window.showToast('Enter at least one valid product with a buying price.', 'danger');
+        return;
+    }
+
+    const resp = await fetch('/Pricing/SubmitBulkPurchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            sharedTransport: parseFloat(document.getElementById('expTransport').value) || 0,
+            sharedLoading: parseFloat(document.getElementById('expLoading').value) || 0,
+            sharedOther: parseFloat(document.getElementById('expOther').value) || 0,
+            notes: document.getElementById('tripNotes').value,
+            items
+        })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+        if (window.showToast) window.showToast(data.message || 'Failed to save bulk purchase.', 'danger');
+        return;
+    }
+    window.location.href = '/Products';
+}
+
+addRow();
+addRow();
+</script>
+}

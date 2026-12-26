@@ -38,6 +38,10 @@
                     <a class="nav-link @Active("Categories")" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags"></i> Categories</a>
                 }
                 <a class="nav-link @Active("Pricing")" asp-controller="Pricing" asp-action="Index"><i class="bi bi-calculator"></i> @L["PriceCalculator"]</a>
+                @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+                {
+                    <a class="nav-link" asp-controller="Pricing" asp-action="BulkPurchase"><i class="bi bi-truck"></i> Bulk City Purchase</a>
+                }
                 <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i> @L["CustomersCredit"]</a>
                 <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up-arrow"></i> @L["Reports"]</a>
                 @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
@@ -116,6 +120,10 @@
                 <a class="btn btn-outline-light text-start" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags me-2"></i>Categories</a>
             }
             <a class="btn btn-outline-light text-start" asp-controller="Pricing" asp-action="Index"><i class="bi bi-calculator me-2"></i>@L["PriceCalculator"]</a>
+            @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+            {
+                <a class="btn btn-outline-light text-start" asp-controller="Pricing" asp-action="BulkPurchase"><i class="bi bi-truck me-2"></i>Bulk City Purchase</a>
+            }
             <a class="btn btn-outline-light text-start" asp-controller="Customers" asp-action="Index"><i class="bi bi-people me-2"></i>@L["CustomersCredit"]</a>
             <a class="btn btn-outline-light text-start" asp-controller="Reports" asp-action="Index"><i class="bi bi-graph-up-arrow me-2"></i>@L["Reports"]</a>
             @if (User.IsInRole("Owner") || User.IsInRole("Manager"))

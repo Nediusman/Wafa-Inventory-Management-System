@@ -71,4 +71,97 @@ public class PricingController : Controller
         TempData["Success"] = "Purchase cost recorded and product price & stock updated!";
         return RedirectToAction("Index", "Products");
     }
+
+    [HttpGet]
+    [Authorize(Roles = "Owner,Manager")]
+    public async Task<IActionResult> BulkPurchase()
+    {
+        ViewBag.Products = await _db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync();
+        ViewBag.Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+        return View();
+    }
+
+    public class BulkPurchaseItemInput
+    {
+        public int? ProductId { get; set; }
+        public string? NewProductName { get; set; }
+        public int? CategoryId { get; set; }
+        public Wafa.Core.Enums.BuyingUnit BuyingUnit { get; set; } = Wafa.Core.Enums.BuyingUnit.Carton;
+        public int UnitsPerBulkPackage { get; set; } = 1;
+        public string SellingUnitName { get; set; } = "Piece";
+        public decimal Quantity { get; set; } = 1m;
+        public decimal BuyingPrice { get; set; }
+        public decimal VatPercentage { get; set; } = 15m;
+        public decimal ProfitPercentage { get; set; } = 20m;
+    }
+
+    public class BulkPurchaseSubmitRequest
+    {
+        public decimal SharedTransport { get; set; }
+        public decimal SharedLoading { get; set; }
+        public decimal SharedOther { get; set; }
+        public string? Notes { get; set; }
+        public List<BulkPurchaseItemInput> Items { get; set; } = new();
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Owner,Manager")]
+    public async Task<IActionResult> SubmitBulkPurchase([FromBody] BulkPurchaseSubmitRequest request)
+    {
+        if (request.Items == null || request.Items.Count == 0)
+            return BadRequest(new { success = false, message = "Add at least one product row." });
+
+        decimal totalShared = request.SharedTransport + request.SharedLoading + request.SharedOther;
+        decimal totalBaseCost = request.Items.Sum(i => i.BuyingPrice * Math.Max(1m, i.Quantity));
+        int defaultCatId = await _db.Categories.Select(c => c.Id).FirstOrDefaultAsync();
+
+        int savedCount = 0;
+        foreach (var item in request.Items)
+        {
+            if (item.BuyingPrice <= 0 || item.Quantity <= 0) continue;
+
+            int productId;
+            if (item.ProductId.HasValue && item.ProductId.Value > 0)
+            {
+                productId = item.ProductId.Value;
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(item.NewProductName)) continue;
+                var newProd = new Wafa.Core.Entities.Product
+                {
+                    Name = item.NewProductName.Trim(),
+                    CategoryId = item.CategoryId ?? defaultCatId,
+                    BuyingUnit = item.BuyingUnit,
+                    UnitsPerBulkPackage = Math.Max(1, item.UnitsPerBulkPackage),
+                    SellingUnitName = string.IsNullOrWhiteSpace(item.SellingUnitName) ? "Piece" : item.SellingUnitName.Trim(),
+                    VatPercentage = item.VatPercentage,
+                    ProfitPercentage = item.ProfitPercentage,
+                    MinimumStockLevel = 5m
+                };
+                _db.Products.Add(newProd);
+                await _db.SaveChangesAsync();
+                productId = newProd.Id;
+            }
+
+            decimal lineBase = item.BuyingPrice * item.Quantity;
+            decimal allocatedExpense = totalBaseCost > 0
+                ? Math.Round(totalShared * (lineBase / totalBaseCost), 2, MidpointRounding.AwayFromZero)
+                : Math.Round(totalShared / request.Items.Count, 2, MidpointRounding.AwayFromZero);
+
+            await _inventoryService.RecordPurchaseAndPricingAsync(productId, new PriceCalculationRequest
+            {
+                BuyingPrice = item.BuyingPrice,
+                Quantity = item.Quantity,
+                UnitsPerBulkPackage = Math.Max(1, item.UnitsPerBulkPackage),
+                TransportationCost = allocatedExpense,
+                VatPercentage = item.VatPercentage,
+                ProfitPercentage = item.ProfitPercentage
+            }, updateProductSellingPrice: true, notes: request.Notes ?? "Bulk city purchase");
+
+            savedCount++;
+        }
+
+        return Json(new { success = true, savedCount });
+    }
 }
