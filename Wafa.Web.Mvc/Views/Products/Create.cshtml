@@ -1,8 +1,27 @@
 @model Product
 @{
     ViewData["Title"] = "Add Product";
+    var catList = ViewBag.CategoryList as List<Category> ?? new List<Category>();
+    var existingProds = ViewBag.ExistingProducts as List<Product> ?? new List<Product>();
 }
-<h3 class="fw-bold mb-3">Register New Product</h3>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="fw-bold mb-0">Register Products</h3>
+    <ul class="nav nav-pills" id="addModeTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-single" data-bs-toggle="pill" data-bs-target="#pane-single" type="button" role="tab">
+                <i class="bi bi-box me-1"></i> Single Product
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-multi" data-bs-toggle="pill" data-bs-target="#pane-multi" type="button" role="tab">
+                <i class="bi bi-truck me-1"></i> Multiple Products (Shared Transport)
+            </button>
+        </li>
+    </ul>
+</div>
+
+<div class="tab-content">
+<div class="tab-pane fade show active" id="pane-single" role="tabpanel">
 <div class="row g-4">
     <div class="col-lg-8">
         <form asp-action="Create" method="post" class="card shadow-sm p-3 p-lg-4">
@@ -96,6 +115,53 @@
             </div>
         </div>
     </div>
+</div>
+</div>
+
+<div class="tab-pane fade" id="pane-multi" role="tabpanel">
+    <div class="card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-truck me-1 text-success"></i> Shared Trip / Transport Expenses (Split Across All Products)</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addMultiRow()"><i class="bi bi-plus-lg"></i> Add Row</button>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-3"><label class="form-label small">Transport (ETB)</label><input id="mTransport" type="number" step="0.01" value="0" class="form-control m-exp" /></div>
+            <div class="col-md-3"><label class="form-label small">Loading / Unloading (ETB)</label><input id="mLoading" type="number" step="0.01" value="0" class="form-control m-exp" /></div>
+            <div class="col-md-3"><label class="form-label small">Other Trip Costs (ETB)</label><input id="mOther" type="number" step="0.01" value="0" class="form-control m-exp" /></div>
+            <div class="col-md-3"><label class="form-label small">Notes</label><input id="mNotes" class="form-control" placeholder="e.g. City market trip" /></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width:190px;">Product (Existing or New)</th>
+                        <th style="min-width:105px;">Buying Unit</th>
+                        <th style="width:85px;">Inside/Bulk</th>
+                        <th style="width:80px;">Qty</th>
+                        <th style="width:110px;">Buy Price</th>
+                        <th style="width:75px;">Profit %</th>
+                        <th style="width:75px;">VAT %</th>
+                        <th class="text-end">Cost/Unit</th>
+                        <th class="text-end">Sell/Unit</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="multiRows"></tbody>
+            </table>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="small">
+                <strong>Products Base:</strong> <span id="mSumBase">0.00</span> ETB &nbsp;|&nbsp;
+                <strong>Shared Transport:</strong> <span id="mSumExp">0.00</span> ETB &nbsp;|&nbsp;
+                <strong>Grand Total:</strong> <span id="mSumGrand" class="fw-bold text-primary">0.00</span> ETB &nbsp;|&nbsp;
+                <strong>Est. Profit:</strong> <span id="mSumProf" class="fw-bold text-success">0.00</span> ETB
+            </div>
+            <button type="button" class="btn btn-success btn-touch" onclick="submitMulti()"><i class="bi bi-check2-all me-1"></i> Save All Products</button>
+        </div>
+    </div>
+</div>
 </div>
 
 @section Scripts {
@@ -195,5 +261,147 @@ async function updatePreview() {
 
 document.querySelectorAll('.prod-calc').forEach(el => el.addEventListener('input', updatePreview));
 updatePreview();
+
+const mExisting = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(existingProds.Select(p => new { p.Id, p.Name, p.BuyingUnit, p.UnitsPerBulkPackage, p.SellingUnitName, p.BuyingPrice, p.VatPercentage, p.ProfitPercentage })));
+const mCats = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(catList.Select(c => new { c.Id, c.Name })));
+let mIdx = 0;
+
+function addMultiRow() {
+    const idx = mIdx++;
+    const pOpts = mExisting.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    const cOpts = mCats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const tr = document.createElement('tr');
+    tr.id = `mrow-${idx}`;
+    tr.innerHTML = `
+        <td>
+            <select class="form-select form-select-sm mb-1 mr-prod" onchange="onMProd(${idx}, this.value)">
+                <option value="0">+ New Product...</option>${pOpts}
+            </select>
+            <div class="mr-new-box d-flex gap-1">
+                <input class="form-control form-control-sm mr-name" placeholder="Product name" />
+                <select class="form-select form-select-sm mr-cat" style="max-width:110px;">${cOpts}</select>
+            </div>
+        </td>
+        <td>
+            <select class="form-select form-select-sm mr-unit" onchange="onMUnit(${idx}, this.value)">
+                <option value="2">Carton</option><option value="7">Bag</option><option value="3">Dozen</option>
+                <option value="6">Pack</option><option value="1">Piece</option><option value="4">Kg</option><option value="5">Liter</option>
+            </select>
+            <input class="form-control form-control-sm mt-1 mr-sell-unit" value="Pack" />
+        </td>
+        <td><input type="number" min="1" value="24" class="form-control form-control-sm mr-inside" oninput="recalcMulti()" /></td>
+        <td><input type="number" min="1" step="0.1" value="1" class="form-control form-control-sm mr-qty" oninput="recalcMulti()" /></td>
+        <td><input type="number" min="0" step="0.01" value="0" class="form-control form-control-sm mr-buy" oninput="recalcMulti()" /></td>
+        <td><input type="number" min="0" step="0.1" value="20" class="form-control form-control-sm mr-profit" oninput="recalcMulti()" /></td>
+        <td><input type="number" min="0" step="0.1" value="15" class="form-control form-control-sm mr-vat" oninput="recalcMulti()" /></td>
+        <td class="text-end fw-semibold mr-cost">0.00</td>
+        <td class="text-end fw-bold text-success mr-sell">0.00</td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('mrow-${idx}').remove();recalcMulti();"><i class="bi bi-x"></i></button></td>
+    `;
+    document.getElementById('multiRows').appendChild(tr);
+    recalcMulti();
+}
+
+function onMProd(idx, val) {
+    const tr = document.getElementById(`mrow-${idx}`);
+    const box = tr.querySelector('.mr-new-box');
+    if (parseInt(val) > 0) {
+        box.style.display = 'none';
+        const p = mExisting.find(x => x.id === parseInt(val));
+        if (p) {
+            tr.querySelector('.mr-unit').value = p.buyingUnit;
+            tr.querySelector('.mr-inside').value = p.unitsPerBulkPackage || 1;
+            tr.querySelector('.mr-sell-unit').value = p.sellingUnitName || 'Piece';
+            tr.querySelector('.mr-buy').value = p.buyingPrice;
+            tr.querySelector('.mr-profit').value = p.profitPercentage;
+            tr.querySelector('.mr-vat').value = p.vatPercentage;
+        }
+    } else box.style.display = 'flex';
+    recalcMulti();
+}
+
+function onMUnit(idx, v) {
+    const tr = document.getElementById(`mrow-${idx}`);
+    const inside = tr.querySelector('.mr-inside');
+    const sell = tr.querySelector('.mr-sell-unit');
+    if (v === '2') { inside.value = 24; sell.value = 'Pack'; }
+    else if (v === '7') { inside.value = 50; sell.value = 'Kg'; }
+    else if (v === '3') { inside.value = 12; sell.value = 'Piece'; }
+    else if (v === '6') { inside.value = 10; sell.value = 'Piece'; }
+    else { inside.value = 1; sell.value = 'Piece'; }
+    recalcMulti();
+}
+
+function recalcMulti() {
+    const shared = (parseFloat(document.getElementById('mTransport').value) || 0)
+                 + (parseFloat(document.getElementById('mLoading').value) || 0)
+                 + (parseFloat(document.getElementById('mOther').value) || 0);
+    const rows = [...document.querySelectorAll('#multiRows tr')];
+    let totalBase = 0;
+    rows.forEach(tr => {
+        totalBase += (parseFloat(tr.querySelector('.mr-qty').value) || 0) * (parseFloat(tr.querySelector('.mr-buy').value) || 0);
+    });
+    let totalProf = 0;
+    rows.forEach(tr => {
+        const qty = Math.max(1, parseFloat(tr.querySelector('.mr-qty').value) || 0);
+        const buy = parseFloat(tr.querySelector('.mr-buy').value) || 0;
+        const inside = Math.max(1, parseInt(tr.querySelector('.mr-inside').value) || 1);
+        const prof = parseFloat(tr.querySelector('.mr-profit').value) || 0;
+        const vat = parseFloat(tr.querySelector('.mr-vat').value) || 0;
+        const lineBase = qty * buy;
+        const alloc = totalBase > 0 ? shared * (lineBase / totalBase) : (rows.length > 0 ? shared / rows.length : 0);
+        const units = qty * inside;
+        const costUnit = (lineBase + alloc) / units;
+        const preVat = costUnit * (1 + prof / 100);
+        const sellUnit = preVat * (1 + vat / 100);
+        totalProf += (preVat - costUnit) * units;
+        tr.querySelector('.mr-cost').textContent = costUnit.toFixed(2);
+        tr.querySelector('.mr-sell').textContent = sellUnit.toFixed(2);
+    });
+    document.getElementById('mSumBase').textContent = totalBase.toFixed(2);
+    document.getElementById('mSumExp').textContent = shared.toFixed(2);
+    document.getElementById('mSumGrand').textContent = (totalBase + shared).toFixed(2);
+    document.getElementById('mSumProf').textContent = totalProf.toFixed(2);
+}
+
+document.querySelectorAll('.m-exp').forEach(el => el.addEventListener('input', recalcMulti));
+
+async function submitMulti() {
+    const items = [...document.querySelectorAll('#multiRows tr')].map(tr => ({
+        productId: parseInt(tr.querySelector('.mr-prod').value) || null,
+        newProductName: tr.querySelector('.mr-name').value,
+        categoryId: parseInt(tr.querySelector('.mr-cat').value) || null,
+        buyingUnit: parseInt(tr.querySelector('.mr-unit').value),
+        unitsPerBulkPackage: parseInt(tr.querySelector('.mr-inside').value) || 1,
+        sellingUnitName: tr.querySelector('.mr-sell-unit').value,
+        quantity: parseFloat(tr.querySelector('.mr-qty').value) || 1,
+        buyingPrice: parseFloat(tr.querySelector('.mr-buy').value) || 0,
+        profitPercentage: parseFloat(tr.querySelector('.mr-profit').value) || 0,
+        vatPercentage: parseFloat(tr.querySelector('.mr-vat').value) || 0
+    })).filter(x => x.buyingPrice > 0 && (x.productId || x.newProductName));
+    if (items.length === 0) {
+        if (window.showToast) window.showToast('Add at least one product with a buying price.', 'danger');
+        return;
+    }
+    const resp = await fetch('/Pricing/SubmitBulkPurchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            sharedTransport: parseFloat(document.getElementById('mTransport').value) || 0,
+            sharedLoading: parseFloat(document.getElementById('mLoading').value) || 0,
+            sharedOther: parseFloat(document.getElementById('mOther').value) || 0,
+            notes: document.getElementById('mNotes').value,
+            items
+        })
+    });
+    if (!resp.ok) {
+        if (window.showToast) window.showToast('Could not save products.', 'danger');
+        return;
+    }
+    window.location.href = '/Products';
+}
+
+addMultiRow();
+addMultiRow();
 </script>
 }

@@ -71,7 +71,10 @@ public class ProductsController : Controller
     [Authorize(Roles = "Owner,Manager")]
     public async Task<IActionResult> Create()
     {
-        ViewBag.Categories = new SelectList(await _db.Categories.ToListAsync(), "Id", "Name");
+        var cats = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+        ViewBag.Categories = new SelectList(cats, "Id", "Name");
+        ViewBag.CategoryList = cats;
+        ViewBag.ExistingProducts = await _db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync();
         return View(new Product { VatPercentage = 15m, ProfitPercentage = 20m, MinimumStockLevel = 5m });
     }
 
