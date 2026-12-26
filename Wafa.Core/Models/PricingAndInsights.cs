@@ -4,6 +4,7 @@ public class PriceCalculationRequest
 {
     public decimal BuyingPrice { get; set; }
     public decimal Quantity { get; set; } = 1m;
+    public int UnitsPerBulkPackage { get; set; } = 1;
     public decimal TransportationCost { get; set; }
     public decimal LoadingUnloadingCost { get; set; }
     public decimal PackagingCost { get; set; }
@@ -18,6 +19,9 @@ public class PriceCalculationRequest
 
 public class PriceCalculationResult
 {
+    public decimal TotalSellableUnits { get; set; }
+    public decimal BuyingPricePerSellableUnit { get; set; }
+    public decimal ExpensesPerSellableUnit { get; set; }
     public decimal BasePurchaseCost { get; set; }
     public decimal TotalAdditionalExpenses { get; set; }
     public decimal TotalProductCost { get; set; }
@@ -27,6 +31,7 @@ public class PriceCalculationResult
     public decimal RecommendedSellingPrice { get; set; }
     public decimal FinalSellingPrice { get; set; }
     public decimal ExpectedProfitPerItem { get; set; }
+    public decimal ExpectedProfitPerBulkPackage { get; set; }
     public decimal TotalExpectedProfit { get; set; }
     public decimal EffectiveProfitMarginPercent { get; set; }
 }

@@ -12,6 +12,9 @@ public class PricingService : IPricingService
     public PriceCalculationResult Calculate(PriceCalculationRequest request)
     {
         decimal qty = request.Quantity <= 0 ? 1m : request.Quantity;
+        int unitsPerBulk = request.UnitsPerBulkPackage <= 0 ? 1 : request.UnitsPerBulkPackage;
+        decimal totalSellableUnits = qty * unitsPerBulk;
+
         decimal basePurchaseCost = Math.Round(request.BuyingPrice * qty, 2, MidpointRounding.AwayFromZero);
 
         decimal additionalExpenses =
@@ -24,7 +27,9 @@ public class PricingService : IPricingService
             request.OtherExpenses;
 
         decimal totalProductCost = Math.Round(basePurchaseCost + additionalExpenses, 2, MidpointRounding.AwayFromZero);
-        decimal costPerUnit = Math.Round(totalProductCost / qty, 2, MidpointRounding.AwayFromZero);
+        decimal buyingPricePerSellableUnit = Math.Round(request.BuyingPrice / unitsPerBulk, 2, MidpointRounding.AwayFromZero);
+        decimal expensesPerSellableUnit = Math.Round(additionalExpenses / totalSellableUnits, 2, MidpointRounding.AwayFromZero);
+        decimal costPerUnit = Math.Round(totalProductCost / totalSellableUnits, 2, MidpointRounding.AwayFromZero);
 
         decimal priceBeforeVat = Math.Round(costPerUnit * (1m + request.ProfitPercentage / 100m), 2, MidpointRounding.AwayFromZero);
         decimal vatAmountPerUnit = Math.Round(priceBeforeVat * (request.VatPercentage / 100m), 2, MidpointRounding.AwayFromZero);
@@ -39,13 +44,17 @@ public class PricingService : IPricingService
             : finalSellingPrice;
 
         decimal expectedProfitPerItem = Math.Round(netRevenuePerUnit - costPerUnit, 2, MidpointRounding.AwayFromZero);
-        decimal totalExpectedProfit = Math.Round(expectedProfitPerItem * qty, 2, MidpointRounding.AwayFromZero);
+        decimal expectedProfitPerBulk = Math.Round(expectedProfitPerItem * unitsPerBulk, 2, MidpointRounding.AwayFromZero);
+        decimal totalExpectedProfit = Math.Round(expectedProfitPerItem * totalSellableUnits, 2, MidpointRounding.AwayFromZero);
         decimal effectiveMargin = costPerUnit > 0
             ? Math.Round((expectedProfitPerItem / costPerUnit) * 100m, 2, MidpointRounding.AwayFromZero)
             : 0m;
 
         return new PriceCalculationResult
         {
+            TotalSellableUnits = totalSellableUnits,
+            BuyingPricePerSellableUnit = buyingPricePerSellableUnit,
+            ExpensesPerSellableUnit = expensesPerSellableUnit,
             BasePurchaseCost = basePurchaseCost,
             TotalAdditionalExpenses = Math.Round(additionalExpenses, 2, MidpointRounding.AwayFromZero),
             TotalProductCost = totalProductCost,
@@ -55,6 +64,7 @@ public class PricingService : IPricingService
             RecommendedSellingPrice = recommendedSellingPrice,
             FinalSellingPrice = finalSellingPrice,
             ExpectedProfitPerItem = expectedProfitPerItem,
+            ExpectedProfitPerBulkPackage = expectedProfitPerBulk,
             TotalExpectedProfit = totalExpectedProfit,
             EffectiveProfitMarginPercent = effectiveMargin
         };

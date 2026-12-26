@@ -42,8 +42,11 @@ public class PricingController : Controller
             if (prod != null)
             {
                 model.BuyingPrice = prod.BuyingPrice;
+                model.UnitsPerBulkPackage = prod.UnitsPerBulkPackage > 0 ? prod.UnitsPerBulkPackage : 1;
                 model.VatPercentage = prod.VatPercentage;
                 model.ProfitPercentage = prod.ProfitPercentage;
+                ViewBag.BuyingUnit = prod.BuyingUnit.ToString();
+                ViewBag.SellingUnitName = prod.SellingUnitName;
             }
         }
 

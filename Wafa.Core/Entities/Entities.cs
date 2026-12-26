@@ -54,6 +54,11 @@ public class Product
     public Category? Category { get; set; }
 
     public BuyingUnit BuyingUnit { get; set; } = BuyingUnit.Piece;
+    public int UnitsPerBulkPackage { get; set; } = 1;
+
+    [MaxLength(40)]
+    public string SellingUnitName { get; set; } = "Piece";
+
     public decimal BuyingPrice { get; set; }
     public decimal CostPerUnit { get; set; }
     public decimal RecommendedSellingPrice { get; set; }
@@ -80,6 +85,7 @@ public class PurchaseCostEntry
 
     public DateTime PurchaseDate { get; set; } = DateTime.UtcNow;
     public decimal Quantity { get; set; }
+    public int UnitsPerBulkPackage { get; set; } = 1;
     public decimal UnitBuyingPrice { get; set; }
 
     public decimal TransportationCost { get; set; }

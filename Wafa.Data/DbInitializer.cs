@@ -30,6 +30,14 @@ public static class DbInitializer
     {
         await db.Database.EnsureCreatedAsync();
 
+        // Safe schema upgrade for existing SQLite databases
+        if (db.Database.IsSqlite())
+        {
+            await EnsureColumnAsync(db, "Products", "UnitsPerBulkPackage", "INTEGER NOT NULL DEFAULT 1");
+            await EnsureColumnAsync(db, "Products", "SellingUnitName", "TEXT NOT NULL DEFAULT 'Piece'");
+            await EnsureColumnAsync(db, "PurchaseCostEntries", "UnitsPerBulkPackage", "INTEGER NOT NULL DEFAULT 1");
+        }
+
         if (!await db.Users.AnyAsync())
         {
             var (ownerHash, ownerSalt) = PasswordHasher.HashPassword("Wafa@123");
@@ -169,6 +177,18 @@ public static class DbInitializer
                 Notes = "Initial credit balance"
             });
             await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task EnsureColumnAsync(WafaDbContext db, string table, string column, string definition)
+    {
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition};");
+        }
+        catch
+        {
+            // Column already exists
         }
     }
 }

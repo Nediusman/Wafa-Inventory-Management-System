@@ -23,6 +23,14 @@
             <select asp-for="BuyingUnit" asp-items="Html.GetEnumSelectList<BuyingUnit>()" class="form-select"></select>
         </div>
         <div class="col-md-4">
+            <label asp-for="UnitsPerBulkPackage" class="form-label">Packs / Pieces per Carton</label>
+            <input asp-for="UnitsPerBulkPackage" type="number" min="1" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="SellingUnitName" class="form-label">Single Selling Unit</label>
+            <input asp-for="SellingUnitName" class="form-control" />
+        </div>
+        <div class="col-md-4">
             <label asp-for="CostPerUnit" class="form-label">Cost Per Unit</label>
             <input asp-for="CostPerUnit" type="number" step="0.01" class="form-control" />
         </div>

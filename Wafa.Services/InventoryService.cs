@@ -93,12 +93,14 @@ public class InventoryService : IInventoryService
             ?? throw new KeyNotFoundException($"Product {productId} not found.");
 
         var calc = _pricingService.Calculate(request);
+        int unitsPerBulk = request.UnitsPerBulkPackage <= 0 ? 1 : request.UnitsPerBulkPackage;
 
         var entry = new PurchaseCostEntry
         {
             ProductId = productId,
             PurchaseDate = DateTime.UtcNow,
             Quantity = request.Quantity,
+            UnitsPerBulkPackage = unitsPerBulk,
             UnitBuyingPrice = request.BuyingPrice,
             TransportationCost = request.TransportationCost,
             LoadingUnloadingCost = request.LoadingUnloadingCost,
@@ -118,6 +120,7 @@ public class InventoryService : IInventoryService
         _db.PurchaseCostEntries.Add(entry);
 
         product.BuyingPrice = request.BuyingPrice;
+        product.UnitsPerBulkPackage = unitsPerBulk;
         product.CostPerUnit = calc.CostPerUnit;
         product.RecommendedSellingPrice = calc.RecommendedSellingPrice;
         product.VatPercentage = request.VatPercentage;
@@ -130,9 +133,10 @@ public class InventoryService : IInventoryService
 
         await _db.SaveChangesAsync();
 
-        if (request.Quantity > 0)
+        decimal addedSellableUnits = request.Quantity * unitsPerBulk;
+        if (addedSellableUnits > 0)
         {
-            await AdjustStockAsync(productId, request.Quantity, StockMovementType.Purchase, $"PO-{entry.Id}", notes ?? "Stock purchase");
+            await AdjustStockAsync(productId, addedSellableUnits, StockMovementType.Purchase, $"PO-{entry.Id}", notes ?? $"Stock purchase ({request.Quantity:0.##} x {unitsPerBulk})");
         }
 
         return entry;

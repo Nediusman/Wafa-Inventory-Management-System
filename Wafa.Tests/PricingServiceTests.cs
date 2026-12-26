@@ -60,4 +60,30 @@ public class PricingServiceTests
         Assert.Equal(90m, result.ExpectedProfitPerItem);
         Assert.Equal(450m, result.TotalExpectedProfit);
     }
+
+    [Fact]
+    public void Calculate_CartonWithPacks_DividesBuyingPriceAndExpensesPerPack()
+    {
+        // Example: Biscuits bought in 2 Cartons, 24 Packs per Carton = 48 Packs total
+        var request = new PriceCalculationRequest
+        {
+            BuyingPrice = 1200m,          // 1,200 ETB per carton
+            Quantity = 2m,                // 2 cartons
+            UnitsPerBulkPackage = 24,     // 24 packs inside 1 carton
+            TransportationCost = 96m,     // 96 ETB total expenses => 2 ETB/pack
+            VatPercentage = 0m,
+            ProfitPercentage = 25m        // 25% profit on 52 ETB => 65 ETB/pack
+        };
+
+        var result = _service.Calculate(request);
+
+        Assert.Equal(48m, result.TotalSellableUnits);
+        Assert.Equal(50m, result.BuyingPricePerSellableUnit);
+        Assert.Equal(2m, result.ExpensesPerSellableUnit);
+        Assert.Equal(52m, result.CostPerUnit);
+        Assert.Equal(65m, result.RecommendedSellingPrice);
+        Assert.Equal(13m, result.ExpectedProfitPerItem);          // 13 ETB profit per pack
+        Assert.Equal(312m, result.ExpectedProfitPerBulkPackage);  // 13 * 24 = 312 ETB profit per carton
+        Assert.Equal(624m, result.TotalExpectedProfit);           // 13 * 48 = 624 ETB total profit
+    }
 }

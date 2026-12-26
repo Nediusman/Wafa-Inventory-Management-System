@@ -15,12 +15,14 @@ public class ProductsController : Controller
     private readonly WafaDbContext _db;
     private readonly IInventoryService _inventoryService;
     private readonly IReportService _reportService;
+    private readonly IPricingService _pricingService;
 
-    public ProductsController(WafaDbContext db, IInventoryService inventoryService, IReportService reportService)
+    public ProductsController(WafaDbContext db, IInventoryService inventoryService, IReportService reportService, IPricingService pricingService)
     {
         _db = db;
         _inventoryService = inventoryService;
         _reportService = reportService;
+        _pricingService = pricingService;
     }
 
     public async Task<IActionResult> Index(string? q)
@@ -75,7 +77,7 @@ public class ProductsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Owner,Manager")]
-    public async Task<IActionResult> Create(Product product)
+    public async Task<IActionResult> Create(Product product, decimal cartonExpenses = 0m)
     {
         if (!ModelState.IsValid)
         {
@@ -83,7 +85,32 @@ public class ProductsController : Controller
             return View(product);
         }
 
-        if (product.CostPerUnit <= 0) product.CostPerUnit = product.BuyingPrice;
+        int unitsPerBulk = product.UnitsPerBulkPackage <= 0 ? 1 : product.UnitsPerBulkPackage;
+        product.UnitsPerBulkPackage = unitsPerBulk;
+        decimal bulkQty = product.CurrentStock > 0 ? product.CurrentStock : 1m;
+
+        var calc = _pricingService.Calculate(new Wafa.Core.Models.PriceCalculationRequest
+        {
+            BuyingPrice = product.BuyingPrice,
+            Quantity = bulkQty,
+            UnitsPerBulkPackage = unitsPerBulk,
+            OtherExpenses = cartonExpenses,
+            VatPercentage = product.VatPercentage,
+            ProfitPercentage = product.ProfitPercentage,
+            ManualSellingPrice = product.SellingPrice > 0 ? product.SellingPrice : null
+        });
+
+        product.CostPerUnit = calc.CostPerUnit;
+        product.RecommendedSellingPrice = calc.RecommendedSellingPrice;
+        if (product.SellingPrice <= 0)
+        {
+            product.SellingPrice = calc.RecommendedSellingPrice;
+        }
+        if (product.CurrentStock > 0 && unitsPerBulk > 1)
+        {
+            product.CurrentStock = product.CurrentStock * unitsPerBulk;
+        }
+
         product.CreatedAt = DateTime.UtcNow;
         product.UpdatedAt = DateTime.UtcNow;
         _db.Products.Add(product);
@@ -98,7 +125,7 @@ public class ProductsController : Controller
                 QuantityChange = product.CurrentStock,
                 StockAfter = product.CurrentStock,
                 Reference = "INIT",
-                Notes = "Initial stock"
+                Notes = unitsPerBulk > 1 ? $"Initial stock ({bulkQty:0.##} bulk x {unitsPerBulk} {product.SellingUnitName})" : "Initial stock"
             });
             await _db.SaveChangesAsync();
         }
@@ -129,6 +156,8 @@ public class ProductsController : Controller
         product.Barcode = updated.Barcode;
         product.CategoryId = updated.CategoryId;
         product.BuyingUnit = updated.BuyingUnit;
+        product.UnitsPerBulkPackage = updated.UnitsPerBulkPackage <= 0 ? 1 : updated.UnitsPerBulkPackage;
+        product.SellingUnitName = string.IsNullOrWhiteSpace(updated.SellingUnitName) ? "Piece" : updated.SellingUnitName;
         product.BuyingPrice = updated.BuyingPrice;
         product.CostPerUnit = updated.CostPerUnit;
         product.RecommendedSellingPrice = updated.RecommendedSellingPrice;
