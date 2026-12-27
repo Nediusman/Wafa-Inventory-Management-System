@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = L["Reports"];
     string period = (string)(ViewBag.Period ?? "daily");
+    decimal opExpenses = ViewBag.OperationalExpenses is decimal d ? d : 0m;
+    decimal netProfit = ViewBag.NetProfit is decimal n ? n : Model.EstimatedProfit;
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
     <h3 class="mb-0 fw-bold">@L["Reports"]</h3>
@@ -28,20 +30,28 @@
     <div class="mb-4 small">
         <strong>Cash Sales:</strong> @Model.CashSalesTotal.ToString("N2") ETB &nbsp;|&nbsp;
         <strong>Credit Sales:</strong> @Model.CreditSalesTotal.ToString("N2") ETB &nbsp;|&nbsp;
-        <strong>Total Cost:</strong> @Model.TotalCost.ToString("N2") ETB
+        <strong>Product Cost:</strong> @Model.TotalCost.ToString("N2") ETB &nbsp;|&nbsp;
+        <strong>Op. Expenses:</strong> <span class="text-danger">@opExpenses.ToString("N2") ETB</span> &nbsp;|&nbsp;
+        <strong>Net Profit:</strong> <span class="fw-bold @(netProfit >= 0 ? "text-success" : "text-danger")">@netProfit.ToString("N2") ETB</span>
     </div>
 
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="border rounded p-3 h-100">
                 <div class="fw-bold small mb-2">Cash vs. Credit Split</div>
-                <canvas id="paymentSplitChart" height="190"></canvas>
+                <canvas id="paymentSplitChart" height="180"></canvas>
             </div>
         </div>
-        <div class="col-md-8">
+        <div class="col-md-4">
+            <div class="border rounded p-3 h-100">
+                <div class="fw-bold small mb-2">Cost, Expenses &amp; Net Profit Analysis</div>
+                <canvas id="profitAnalysisChart" height="180"></canvas>
+            </div>
+        </div>
+        <div class="col-md-4">
             <div class="border rounded p-3 h-100">
                 <div class="fw-bold small mb-2">Product Revenue vs. Profit Trend</div>
-                <canvas id="productPerfChart" height="110"></canvas>
+                <canvas id="productPerfChart" height="180"></canvas>
             </div>
         </div>
     </div>
@@ -72,6 +82,20 @@ new Chart(document.getElementById('paymentSplitChart'), {
         datasets: [{ data: [@Model.CashSalesTotal, @Model.CreditSalesTotal], backgroundColor: ['#1b6b4f', '#d4a373'] }]
     },
     options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('profitAnalysisChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Product Cost', 'Op. Expenses', 'Net Profit', 'Equb Saving'],
+        datasets: [{
+            label: 'ETB',
+            data: [@Model.TotalCost, @opExpenses, @netProfit, @Model.RecommendedEqubContribution],
+            backgroundColor: ['#64748b', '#dc3545', '#1b6b4f', '#d4a373'],
+            borderRadius: 6
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
 });
 
 new Chart(document.getElementById('productPerfChart'), {

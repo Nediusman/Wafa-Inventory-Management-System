@@ -78,19 +78,58 @@ Authenticate via `POST /api/auth/login` to obtain a Bearer JWT token:
 
 ---
 
-## Getting Started
+## Getting Started (Desktop, Web & Mobile)
 
 ### Prerequisites
 - [.NET 6.0 SDK](https://dotnet.microsoft.com/download/dotnet/6.0)
 
+---
+
+### 1. Run as a Desktop App
+- **Linux (Kali / Ubuntu / Debian)**:
+  - Double-click **Wafa Inventory** on your Desktop (or in **Applications → Office**), **or** run:
+    ```bash
+    /home/kali/buna/launch-wafa-desktop.sh
+    ```
+  - This starts the local server on `http://localhost:5055`, opens a standalone Chromium app window (no browser tabs/address bar), and stops the server when the window closes.
+- **Windows**:
+  - Double-click `WafaDesktop.bat` in the repository root to start the local server and open Microsoft Edge / Chrome in standalone app mode.
+
+---
+
+### 2. Run as a Web App (Local PC & Shop Wi-Fi Network)
+```bash
+dotnet run --project Wafa.Web.Mvc/Wafa.Web.Mvc.csproj --urls "http://0.0.0.0:5000"
+```
+*(If using the pre-restored local cache: `HOME=/tmp/dotnet_home NUGET_PACKAGES=/tmp/nuget_packages dotnet run --project Wafa.Web.Mvc/Wafa.Web.Mvc.csproj --no-restore --urls "http://0.0.0.0:5000"`)*
+
+- On the same PC: open `http://localhost:5000`
+- On another PC, tablet, or phone on the same Wi-Fi: find your PC's IP (`hostname -I`) and open `http://<YOUR_PC_IP>:5000`
+
+---
+
+### 3. Run on Mobile Apps (Phone / Tablet)
+1. **Installable Mobile Web App (PWA — Android & iOS)**:
+   - Open `http://<YOUR_PC_IP>:5000` in Chrome (Android) or Safari (iOS).
+   - Tap **Add to Home Screen** (`manifest.json` + `sw.js` provide app-style full-screen launch and offline shell caching).
+2. **Native `.NET MAUI` Mobile Companion App (JWT REST API)**:
+   - Connect your `.NET MAUI` Android/iOS client to `http://<YOUR_PC_IP>:5000/api/...` using the JWT endpoints listed above (`/api/auth/login`, `/api/dashboard`, `/api/products`, `/api/sales`, `/api/customers`, `/api/sync`).
+
+---
+
+### Analytical Graphics & Visual Trends
+- **Dashboard (`/`)**:
+  - **7-Day Revenue & Profit Trend** (Chart.js combo bar + filled profit line, auto-refreshing every 10 seconds)
+  - **Inventory Value by Category** (horizontal bar chart)
+  - **Top Products (30d)** (doughnut chart)
+- **Reports (`/Reports`)**:
+  - **Cash vs. Credit Split** (doughnut chart)
+  - **Cost, Operational Expenses, Net Profit & Equb Analysis** (bar chart)
+  - **Product Revenue vs. Profit Trend** (grouped bar chart)
+
 ### Build & Run Tests
 ```bash
 dotnet test Wafa.Tests/Wafa.Tests.csproj
-```
-
-### Run the Web Application
-```bash
-dotnet run --project Wafa.Web.Mvc/Wafa.Web.Mvc.csproj
 ```
 
 ### Demo Accounts (Seeded Automatically)

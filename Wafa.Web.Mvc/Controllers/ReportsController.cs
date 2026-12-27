@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Wafa.Data;
 using Wafa.Services;
 
 namespace Wafa.Web.Mvc.Controllers;
@@ -8,10 +10,12 @@ namespace Wafa.Web.Mvc.Controllers;
 public class ReportsController : Controller
 {
     private readonly IReportService _reportService;
+    private readonly WafaDbContext _db;
 
-    public ReportsController(IReportService reportService)
+    public ReportsController(IReportService reportService, WafaDbContext db)
     {
         _reportService = reportService;
+        _db = db;
     }
 
     public async Task<IActionResult> Index(string period = "daily")
@@ -38,6 +42,12 @@ public class ReportsController : Controller
 
         ViewBag.Period = period;
         var report = await _reportService.GetSalesReportAsync(start, now, label);
+        var expenses = (await _db.Expenses
+            .Where(e => e.ExpenseDate >= start && e.ExpenseDate <= now)
+            .Select(e => e.Amount)
+            .ToListAsync()).Sum();
+        ViewBag.OperationalExpenses = expenses;
+        ViewBag.NetProfit = report.EstimatedProfit - expenses;
         return View(report);
     }
 
