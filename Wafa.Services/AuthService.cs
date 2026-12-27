@@ -25,7 +25,10 @@ public class AuthService : IAuthService
 
     public async Task<User?> AuthenticateAsync(string username, string password)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
+        if (string.IsNullOrWhiteSpace(username)) return null;
+        string key = username.Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(u =>
+            u.IsActive && (u.Username.ToLower() == key || (u.Email != null && u.Email.ToLower() == key)));
         if (user is null) return null;
         return PasswordHasher.VerifyPassword(password, user.PasswordHash, user.PasswordSalt) ? user : null;
     }
@@ -36,6 +39,7 @@ public class AuthService : IAuthService
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Username),
+            new Claim(ClaimTypes.Email, user.Email ?? $"{user.Username}@wafa.et"),
             new Claim("FullName", user.FullName),
             new Claim(ClaimTypes.Role, user.Role.ToString())
         };

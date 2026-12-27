@@ -10,6 +10,9 @@ public class User
     [Required, MaxLength(80)]
     public string Username { get; set; } = string.Empty;
 
+    [MaxLength(150)]
+    public string? Email { get; set; }
+
     [Required, MaxLength(120)]
     public string FullName { get; set; } = string.Empty;
 

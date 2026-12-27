@@ -132,12 +132,12 @@ dotnet run --project Wafa.Web.Mvc/Wafa.Web.Mvc.csproj --urls "http://0.0.0.0:500
 dotnet test Wafa.Tests/Wafa.Tests.csproj
 ```
 
-### Demo Accounts (Seeded Automatically)
-| Role | Username | Password |
-| :--- | :--- | :--- |
-| **Owner** | `owner` | `Wafa@123` |
-| **Manager** | `manager` | `Manager@123` |
-| **Cashier** | `cashier` | `Cashier@123` |
+### Demo Accounts (Seeded Automatically — Sign In with Email or Username)
+| Role | Email | Username | Password |
+| :--- | :--- | :--- | :--- |
+| **Owner** | `owner@wafa.et` | `owner` | `Wafa@123` |
+| **Manager** | `manager@wafa.et` | `manager` | `Manager@123` |
+| **Cashier** | `cashier@wafa.et` | `cashier` | `Cashier@123` |
 
 ### Switching to SQL Server
 In `Wafa.Web.Mvc/appsettings.json`, set `"DatabaseProvider": "SqlServer"`, update `ConnectionStrings:SqlServer`, and build with `-p:UseSqlServer=true -p:DefineConstants=USE_SQLSERVER`.

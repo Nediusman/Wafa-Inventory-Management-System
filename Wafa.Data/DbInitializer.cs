@@ -33,6 +33,7 @@ public static class DbInitializer
         // Safe schema upgrade for existing SQLite databases
         if (db.Database.IsSqlite())
         {
+            await EnsureColumnAsync(db, "Users", "Email", "TEXT NULL");
             await EnsureColumnAsync(db, "Products", "UnitsPerBulkPackage", "INTEGER NOT NULL DEFAULT 1");
             await EnsureColumnAsync(db, "Products", "SellingUnitName", "TEXT NOT NULL DEFAULT 'Piece'");
             await EnsureColumnAsync(db, "PurchaseCostEntries", "UnitsPerBulkPackage", "INTEGER NOT NULL DEFAULT 1");
@@ -45,11 +46,20 @@ public static class DbInitializer
             var (cashHash, cashSalt) = PasswordHasher.HashPassword("Cashier@123");
 
             db.Users.AddRange(
-                new User { Username = "owner", FullName = "Shop Owner", PasswordHash = ownerHash, PasswordSalt = ownerSalt, Role = UserRole.Owner },
-                new User { Username = "manager", FullName = "Store Manager", PasswordHash = mgrHash, PasswordSalt = mgrSalt, Role = UserRole.Manager },
-                new User { Username = "cashier", FullName = "Front Cashier", PasswordHash = cashHash, PasswordSalt = cashSalt, Role = UserRole.Cashier }
+                new User { Username = "owner", Email = "owner@wafa.et", FullName = "Shop Owner", PasswordHash = ownerHash, PasswordSalt = ownerSalt, Role = UserRole.Owner },
+                new User { Username = "manager", Email = "manager@wafa.et", FullName = "Store Manager", PasswordHash = mgrHash, PasswordSalt = mgrSalt, Role = UserRole.Manager },
+                new User { Username = "cashier", Email = "cashier@wafa.et", FullName = "Front Cashier", PasswordHash = cashHash, PasswordSalt = cashSalt, Role = UserRole.Cashier }
             );
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            var seeded = await db.Users.Where(u => u.Email == null).ToListAsync();
+            foreach (var u in seeded)
+            {
+                u.Email = $"{u.Username.ToLowerInvariant()}@wafa.et";
+            }
+            if (seeded.Count > 0) await db.SaveChangesAsync();
         }
 
         if (!await db.Settings.AnyAsync())

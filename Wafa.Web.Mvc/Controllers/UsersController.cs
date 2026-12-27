@@ -23,7 +23,7 @@ public class UsersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string username, string fullName, string password, UserRole role)
+    public async Task<IActionResult> Create(string username, string? email, string fullName, string password, UserRole role)
     {
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(password))
         {
@@ -38,10 +38,12 @@ public class UsersController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        string finalEmail = string.IsNullOrWhiteSpace(email) ? $"{cleanUser}@wafa.et" : email.Trim();
         var (hash, salt) = PasswordHasher.HashPassword(password);
         _db.Users.Add(new User
         {
             Username = username.Trim(),
+            Email = finalEmail,
             FullName = fullName.Trim(),
             PasswordHash = hash,
             PasswordSalt = salt,

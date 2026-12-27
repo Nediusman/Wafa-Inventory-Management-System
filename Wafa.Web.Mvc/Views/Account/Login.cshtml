@@ -17,8 +17,8 @@
                 <form asp-action="Login" method="post">
                     <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Username</label>
-                        <input id="loginUser" name="username" class="form-control form-control-lg" required autofocus />
+                        <label class="form-label fw-semibold">Username or Email</label>
+                        <input id="loginUser" name="username" class="form-control form-control-lg" placeholder="e.g. owner@wafa.et" required autofocus />
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Password</label>
@@ -29,11 +29,11 @@
                     </button>
                 </form>
                 <hr />
-                <div class="small text-muted mb-2 fw-semibold">Quick Demo Fill:</div>
+                <div class="small text-muted mb-2 fw-semibold">Quick Demo Fill (Email or Username):</div>
                 <div class="d-flex gap-2 flex-wrap">
-                    <button type="button" class="btn btn-sm btn-outline-success" onclick="fillCreds('owner','Wafa@123')">Owner</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="fillCreds('manager','Manager@123')">Manager</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillCreds('cashier','Cashier@123')">Cashier</button>
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="fillCreds('owner@wafa.et','Wafa@123')">Owner (owner@wafa.et)</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="fillCreds('manager@wafa.et','Manager@123')">Manager (manager@wafa.et)</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillCreds('cashier@wafa.et','Cashier@123')">Cashier (cashier@wafa.et)</button>
                 </div>
             </div>
         </div>
