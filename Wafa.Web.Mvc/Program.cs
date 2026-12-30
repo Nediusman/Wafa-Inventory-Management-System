@@ -41,6 +41,7 @@ builder.Services.AddScoped<ISalesService, SalesService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddHostedService<OverdueAndStockMonitorService>();
+builder.Services.AddHostedService<DomainEventSubscriberService>();
 
 // Authentication: Cookie for MVC + JWT Bearer for Mobile Web API
 var jwtKey = builder.Configuration["Jwt:Key"]!;

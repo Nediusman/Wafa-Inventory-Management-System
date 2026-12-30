@@ -61,4 +61,31 @@ public class SettingsController : Controller
         var bytes = System.IO.File.ReadAllBytes(dbPath);
         return File(bytes, "application/octet-stream", $"wafa_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}.db");
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestoreBackup(IFormFile? backupFile)
+    {
+        var provider = _config["DatabaseProvider"] ?? "Sqlite";
+        if (!provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Error"] = "Direct file restore is only supported for SQLite mode.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (backupFile == null || backupFile.Length == 0)
+        {
+            TempData["Error"] = "Please select a valid .db backup file.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var dbPath = Path.Combine(Directory.GetCurrentDirectory(), "wafa_inventory.db");
+        await using (var stream = new FileStream(dbPath, FileMode.Create))
+        {
+            await backupFile.CopyToAsync(stream);
+        }
+
+        TempData["Success"] = "Database backup restored successfully.";
+        return RedirectToAction(nameof(Index));
+    }
 }

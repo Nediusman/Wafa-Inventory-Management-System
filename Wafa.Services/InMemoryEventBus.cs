@@ -5,6 +5,8 @@ namespace Wafa.Services;
 
 public sealed class InMemoryEventBus : IEventBus
 {
+    public event EventHandler<IDomainEvent>? DomainEventRaised;
+
     private readonly ConcurrentDictionary<Type, List<Delegate>> _handlers = new();
     private readonly ConcurrentQueue<string> _eventLog = new();
     private readonly object _lock = new();
@@ -35,6 +37,8 @@ public sealed class InMemoryEventBus : IEventBus
         var logEntry = $"[{eventArgs.OccurredAt:HH:mm:ss}] {typeof(TEvent).Name.Replace("EventArgs", "")}: {FormatSummary(eventArgs)}";
         _eventLog.Enqueue(logEntry);
         while (_eventLog.Count > 100 && _eventLog.TryDequeue(out _)) { }
+
+        DomainEventRaised?.Invoke(sender, eventArgs);
 
         List<Delegate>? snapshot = null;
         lock (_lock)

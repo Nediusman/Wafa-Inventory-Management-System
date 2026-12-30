@@ -4,7 +4,13 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h3 class="mb-0 fw-bold">Shop Settings &amp; Backup</h3>
-    <a asp-action="DownloadBackup" class="btn btn-outline-primary btn-touch">Download SQLite Backup (.db)</a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="DownloadBackup" class="btn btn-outline-primary btn-touch">Download SQLite Backup (.db)</a>
+        <form asp-action="RestoreBackup" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+            <input type="file" name="backupFile" accept=".db" class="form-control form-control-sm" required style="max-width:220px;" />
+            <button type="submit" class="btn btn-outline-warning btn-touch">Restore Backup</button>
+        </form>
+    </div>
 </div>
 
 <form asp-action="Update" method="post" class="card shadow-sm p-3 col-lg-8">

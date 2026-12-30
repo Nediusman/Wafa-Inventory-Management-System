@@ -60,6 +60,7 @@ public sealed class CreditOverdueEventArgs : EventArgs, IDomainEvent
 /// </summary>
 public interface IEventBus
 {
+    event EventHandler<IDomainEvent>? DomainEventRaised;
     IDisposable Subscribe<TEvent>(EventHandler<TEvent> handler) where TEvent : EventArgs, IDomainEvent;
     void Publish<TEvent>(object? sender, TEvent eventArgs) where TEvent : EventArgs, IDomainEvent;
     IReadOnlyList<string> GetRecentEventLog(int count = 20);
