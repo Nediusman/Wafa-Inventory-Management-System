@@ -113,4 +113,23 @@ public class CustomersController : Controller
         TempData["Success"] = $"Overdue check completed. {count} customer(s) have overdue balances.";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var customer = await _db.Customers.FindAsync(id);
+        if (customer == null) return RedirectToAction(nameof(Index));
+
+        if (customer.CurrentBalance > 0)
+        {
+            TempData["Error"] = $"Cannot remove '{customer.FullName}' while they still owe {customer.CurrentBalance:N2} ETB.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _db.Customers.Remove(customer);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = $"Customer '{customer.FullName}' removed.";
+        return RedirectToAction(nameof(Index));
+    }
 }

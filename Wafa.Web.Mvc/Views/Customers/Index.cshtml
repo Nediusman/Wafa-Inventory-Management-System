@@ -7,8 +7,8 @@
     <div class="d-flex gap-2 flex-wrap align-items-center">
         <input id="custSearch" type="search" class="form-control" placeholder="Filter name or phone..." style="width:220px;" />
         <div class="form-check form-switch mb-0">
-            <input class="form-check-input" type="checkbox" id="debtOnly">
-            <label class="form-check-label small" for="debtOnly">With Balance</label>
+            <input class="form-check-input" type="checkbox" id="debtOnly" checked>
+            <label class="form-check-label small" for="debtOnly">Active Credit Only (Unpaid)</label>
         </div>
         <form asp-action="CheckOverdue" method="post">
             <button type="submit" class="btn btn-outline-danger btn-touch">Check Overdue</button>
@@ -32,12 +32,22 @@
                         <td>@c.Address</td>
                         <td>@c.CreditLimit.ToString("N2") ETB</td>
                         <td id="custBal-@c.Id" class="fw-bold @(c.CurrentBalance > 0 ? "text-danger" : "text-success")">@c.CurrentBalance.ToString("N2") ETB</td>
-                        <td class="text-nowrap">
+                        <td class="text-nowrap" id="custActions-@c.Id">
                             @if (c.CurrentBalance > 0)
                             {
-                                <button type="button" class="btn btn-sm btn-success" onclick="openQuickPay(@c.Id, '@c.FullName.Replace("'", "\\'")', @c.CurrentBalance)">Quick Pay</button>
+                                <button type="button" class="btn btn-sm btn-success" id="btnPay-@c.Id" onclick="openQuickPay(@c.Id, '@c.FullName.Replace("'", "\\'")', @c.CurrentBalance)">Quick Pay</button>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success me-1">Paid</span>
                             }
                             <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Ledger</a>
+                            @if (c.CurrentBalance <= 0)
+                            {
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Remove settled customer @c.FullName.Replace("'", "\\'")?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            }
                         </td>
                     </tr>
                 }
@@ -102,12 +112,28 @@ async function submitQuickPay() {
         return;
     }
     const balEl = document.getElementById(`custBal-${id}`);
+    const row = balEl ? balEl.closest('tr') : null;
     if (balEl) {
         balEl.textContent = `${Number(data.balanceAfter).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`;
         balEl.className = `fw-bold ${data.balanceAfter > 0 ? 'text-danger' : 'text-success'}`;
     }
+    if (row) {
+        row.dataset.bal = data.balanceAfter;
+    }
+    const payBtn = document.getElementById(`btnPay-${id}`);
+    if (data.balanceAfter <= 0) {
+        if (payBtn) payBtn.outerHTML = '<span class="badge bg-success-subtle text-success me-1">Paid</span>';
+        filterCust();
+        if (window.showToast) window.showToast('Full debt paid! Customer cleared from active credit.', 'success');
+    } else {
+        if (payBtn) {
+            const nameMatch = document.getElementById('qpTitle').textContent.replace('Pay: ', '').replace(/'/g, "\\'");
+            payBtn.setAttribute('onclick', `openQuickPay(${id}, '${nameMatch}', ${data.balanceAfter})`);
+        }
+        if (window.showToast) window.showToast(`Partial payment recorded. Remaining: ${Number(data.balanceAfter).toFixed(2)} ETB`, 'success');
+    }
     bootstrap.Modal.getInstance(document.getElementById('quickPayModal')).hide();
-    if (window.showToast) window.showToast(`Payment recorded. New balance: ${Number(data.balanceAfter).toFixed(2)} ETB`, 'success');
 }
+filterCust();
 </script>
 }
