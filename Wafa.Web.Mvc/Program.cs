@@ -18,10 +18,15 @@ builder.Services.AddControllersWithViews()
     .AddViewLocalization()
     .AddDataAnnotationsLocalization();
 
-// Database (SQLite default for offline/local; pass -p:UseSqlServer=true to enable SQL Server)
+// Database (SQLite default for offline/local; supports InMemory or SqlServer with -p:UseSqlServer=true)
 var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
 builder.Services.AddDbContext<WafaDbContext>(options =>
 {
+    if (provider.Equals("InMemory", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseInMemoryDatabase(builder.Configuration.GetConnectionString("InMemory") ?? "WafaInventoryInMemoryDb");
+        return;
+    }
 #if USE_SQLSERVER
     if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
     {
